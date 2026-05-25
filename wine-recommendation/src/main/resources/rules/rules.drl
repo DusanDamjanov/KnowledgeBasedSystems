@@ -1,0 +1,151 @@
+package rules;
+
+import com.ftn.winerec.model.Wine;
+import com.ftn.winerec.model.User;
+import com.ftn.winerec.model.Rating;
+import com.ftn.winerec.model.TasteProfile;
+import com.ftn.winerec.model.Affinity;
+import com.ftn.winerec.model.Recommendation;
+import com.ftn.winerec.model.RegionHierarchy;
+import com.ftn.winerec.model.RecommendationRequest;
+import com.ftn.winerec.ScoreCalculator;
+
+import com.ftn.winerec.model.enums.Sweetness;
+import com.ftn.winerec.model.enums.Body;
+import com.ftn.winerec.model.enums.AffinityLevel;
+import com.ftn.winerec.model.enums.Style;
+import com.ftn.winerec.model.enums.WineType;
+import com.ftn.winerec.model.enums.Occasion;
+
+//recursive q
+query belongsToRegion(String child, String parent)
+    RegionHierarchy(child, parent;)
+    or
+    ( RegionHierarchy(child, $intermediate;)
+      and belongsToRegion($intermediate, parent;) )
+end
+
+
+//accumulate sweet/dry progile
+rule "R1 - Dry profile"
+    salience 100
+    when
+        $tp: TasteProfile($u: user, sweetness == null)
+        $total: Long(intValue > 0) from accumulate(
+            Rating(user == $u, score >= 7),
+            count(1))
+        $dry: Long(this >= $total * 0.6) from accumulate(
+            Rating(user == $u, score >= 7, wine.sugar < 10),
+            count(1))
+    then
+        modify($tp) { setSweetness(Sweetness.DRY) }
+        System.out.println("[R1] Profile " + $u.getName() + ": DRY  ("
+                + $dry + "/" + $total + " positive ratings are dry wines)");
+end
+
+
+//accumulate body profile
+rule "R2 - Full body"
+    salience 90
+    when
+        $tp: TasteProfile($u: user, body == null)
+        $total: Long(intValue > 0) from accumulate(
+            Rating(user == $u, score >= 7),
+            count(1))
+        $full: Long(this > $total * 0.5) from accumulate(
+            Rating(user == $u, score >= 7, wine.alcohol > 13.5),
+            count(1))
+    then
+        modify($tp) { setBody(Body.FULL) }
+        System.out.println("[R2] Body of profile " + $u.getName() + ": FULL  ("
+                + $full + "/" + $total + " positive ratings are full-bodied wines)");
+end
+
+
+//grape affinity accumulate (review plus count)
+rule "R3 - Grape affinity"
+    salience 80
+    when
+        $u: User()
+        Rating(user == $u, $grape: wine.grape)
+        not Affinity(user == $u, grape == $grape)
+        $avg: Number() from accumulate(
+            Rating(user == $u, wine.grape == $grape, $sc: score),
+            average($sc))
+        $count: Long() from accumulate(
+            Rating(user == $u, wine.grape == $grape),
+            count(1))
+    then
+        AffinityLevel level;
+        if ($avg.doubleValue() >= 8 && $count >= 3) {
+            level = AffinityLevel.HIGH;
+        } else if ($avg.doubleValue() >= 6 && $count >= 2) {
+            level = AffinityLevel.MEDIUM;
+        } else {
+            level = AffinityLevel.LOW;
+        }
+        insert(new Affinity($u, $grape, level, $avg.doubleValue()));
+        System.out.println("[R3] Affinity: " + $grape + " = " + level
+                + "  (average " + String.format("%.2f", $avg.doubleValue())
+                + ", " + $count + " ratings)");
+end
+
+
+//style chaining on r1 and r2
+rule "R4 - Bold red style"
+    salience 70
+    when
+        $tp: TasteProfile(sweetness == Sweetness.DRY, body == Body.FULL, style == null)
+    then
+        modify($tp) { setStyle(Style.BOLD_RED) }
+        System.out.println("[R4] Profile style: BOLD RED  (chaining on R1+R2)");
+end
+
+
+//reccomentation
+rule "R5 - Recommend wine (computed score)"
+    salience 60
+    when
+        $req: RecommendationRequest($u: user, $min: budgetMin, $max: budgetMax, $occasion: occasion)
+        $tp: TasteProfile(user == $u, style != null, $style: style)
+        $w: Wine($grape: grape, price >= $min, price <= $max)
+        Affinity(user == $u, grape == $grape, $level: level)
+        not Recommendation(user == $u, wine == $w)
+    then
+        int styleP    = ScoreCalculator.styleMatch($w, $style);
+        int affinityP = ScoreCalculator.affinityPoints($level);
+        int occasionP = ScoreCalculator.occasionPoints($w, $occasion, $max);
+        int budgetP   = ScoreCalculator.budgetPoints($w, $min, $max);
+        int total = styleP + affinityP + occasionP + budgetP;
+
+        if (total >= 60) {
+            String why = "style=" + styleP + ", affinity=" + affinityP + " (" + $level + ")"
+                    + ", occasion=" + occasionP + " (" + $occasion + "), budget=" + budgetP;
+            Recommendation rec = new Recommendation($u, $w, total, why);
+            insert(rec);
+            System.out.println("[R5] RECOMMENDATION: " + $w.getName()
+                    + "  | score=" + total + "  | " + why);
+        } else {
+            System.out.println("[R5] skipped " + $w.getName()
+                    + " (score " + total + " < 60)");
+        }
+end
+
+
+// region bonus
+rule "R6 - Recognized region bonus"
+    salience 50
+    when
+        $rec: Recommendation($w: wine, $sc: score, regionBonusApplied == false)
+        Wine(this == $w, $r: region)
+        belongsToRegion($r, "Old World";)
+    then
+        int boosted = Math.min(100, $sc + 10);
+        modify($rec) {
+            setScore(boosted),
+            setExplanation($rec.getExplanation() + " + recognized region (+10)"),
+            setRegionBonusApplied(true)
+        }
+        System.out.println("[R6] Recognized-region bonus for " + $w.getName()
+                + "  | score " + $sc + " -> " + boosted);
+end
