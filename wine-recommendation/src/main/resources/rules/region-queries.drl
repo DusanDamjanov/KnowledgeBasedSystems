@@ -1,7 +1,7 @@
 package rules;
 
 import com.ftn.winerec.model.RegionHierarchy;
-#FIX: this needs to ne fixed later!
+#FIX: this needs to ne fixed later! -> it is just red, possible error in drools plugin
 query belongsToRegion(String $child, String $parent)
     RegionHierarchy(child == $child, parent == $parent)
     or
