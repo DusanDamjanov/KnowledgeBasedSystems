@@ -5,6 +5,7 @@ import com.ftn.winerec.model.enums.ScoreComponentType;
 public class ScoreComponent {
     private User user;
     private Wine wine;
+    private RecommendationRequest request;
     private ScoreComponentType type;
     private int points;
     private String explanation;
@@ -15,12 +16,26 @@ public class ScoreComponent {
 
     public ScoreComponent(User user, Wine wine, ScoreComponentType type,
                           int points, String explanation, String producedByRule) {
+        this(null, user, wine, type, points, explanation, producedByRule);
+    }
+
+    public ScoreComponent(RecommendationRequest request, User user, Wine wine, ScoreComponentType type,
+                          int points, String explanation, String producedByRule) {
+        this.request = request;
         this.user = user;
         this.wine = wine;
         this.type = type;
         this.points = points;
         this.explanation = explanation;
         this.producedByRule = producedByRule;
+    }
+
+    public RecommendationRequest getRequest() {
+        return request;
+    }
+
+    public void setRequest(RecommendationRequest request) {
+        this.request = request;
     }
 
     public User getUser() {

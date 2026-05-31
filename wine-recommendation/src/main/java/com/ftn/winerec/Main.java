@@ -18,12 +18,11 @@ import com.ftn.winerec.model.RecommendationRequest;
 import com.ftn.winerec.model.enums.BodyPreference;
 import com.ftn.winerec.model.enums.WineType;
 import com.ftn.winerec.model.enums.Occasion;
+import com.ftn.winerec.model.ScoreComponent;
 
 public class Main {
 
     public static void main(String[] args) {
-        System.out.println("JAVA VERSION = " + System.getProperty("java.version"));
-        System.out.println("JAVA HOME = " + System.getProperty("java.home"));
         //initialize drools
         KieServices ks = KieServices.Factory.get();
         KieContainer kc = ks.getKieClasspathContainer();
@@ -73,8 +72,14 @@ public class Main {
 
         System.out.println("\n=== RESULT (request 1, budget up to 60 EUR) ===");
         for (Object o : ksession.getObjects()) {
-            if (o instanceof TasteProfile || o instanceof Recommendation || o instanceof Affinity) {
+            if (o instanceof TasteProfile || o instanceof Affinity) {
                 System.out.println("  " + o);
+            }
+
+            if (o instanceof Recommendation) {
+                Recommendation rec = (Recommendation) o;
+                System.out.println("  " + rec);
+                System.out.println("     components: " + rec.getScoreComponents().size());
             }
         }
 
@@ -84,7 +89,7 @@ public class Main {
         // delete prev req
         ksession.delete(ksession.getFactHandle(request1));
         for (Object o : new java.util.ArrayList<>(ksession.getObjects())) {
-            if (o instanceof Recommendation) {
+            if (o instanceof Recommendation || o instanceof ScoreComponent) {
                 ksession.delete(ksession.getFactHandle(o));
             }
         }
@@ -99,7 +104,9 @@ public class Main {
         System.out.println("\n=== RESULT (request 2, budget up to 30 EUR) ===");
         for (Object o : ksession.getObjects()) {
             if (o instanceof Recommendation) {
-                System.out.println("  " + o);
+                Recommendation rec = (Recommendation) o;
+                System.out.println("  " + rec);
+                System.out.println("     components: " + rec.getScoreComponents().size());
             }
         }
         System.out.println("(Profile and affinities are unchanged; only the set of wines within budget changes)");
