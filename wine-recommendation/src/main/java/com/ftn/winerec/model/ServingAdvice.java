@@ -61,4 +61,15 @@ public class ServingAdvice {
     public void setNote(String note) {
         this.note = note;
     }
+
+    @Override
+    public String toString() {
+        return "ServingAdvice{" +
+                wine.getName() +
+                " | temperature='" + temperature + '\'' +
+                ", decantingMinutes=" + decantingMinutes +
+                ", glassType=" + glassType +
+                ", note='" + note + '\'' +
+                '}';
+    }
 }

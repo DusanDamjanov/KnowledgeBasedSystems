@@ -19,6 +19,7 @@ import com.ftn.winerec.model.enums.BodyPreference;
 import com.ftn.winerec.model.enums.WineType;
 import com.ftn.winerec.model.enums.Occasion;
 import com.ftn.winerec.model.ScoreComponent;
+import com.ftn.winerec.model.ServingAdvice;
 
 public class Main {
 
@@ -83,13 +84,20 @@ public class Main {
             }
         }
 
+        System.out.println("\n=== SERVING ADVICE (request 1) ===");
+        for (Object o : ksession.getObjects()) {
+            if (o instanceof ServingAdvice) {
+                System.out.println("  " + o);
+            }
+        }
+
 
         System.out.println("\n=== SECOND REQUEST (budget up to 30 EUR) ===");
 
         // delete prev req
         ksession.delete(ksession.getFactHandle(request1));
         for (Object o : new java.util.ArrayList<>(ksession.getObjects())) {
-            if (o instanceof Recommendation || o instanceof ScoreComponent) {
+            if (o instanceof Recommendation || o instanceof ScoreComponent || o instanceof ServingAdvice) {
                 ksession.delete(ksession.getFactHandle(o));
             }
         }
@@ -109,6 +117,14 @@ public class Main {
                 System.out.println("     components: " + rec.getScoreComponents().size());
             }
         }
+
+        System.out.println("\n=== SERVING ADVICE (request 2) ===");
+        for (Object o : ksession.getObjects()) {
+            if (o instanceof ServingAdvice) {
+                System.out.println("  " + o);
+            }
+        }
+
         System.out.println("(Profile and affinities are unchanged; only the set of wines within budget changes)");
 
         // 11) Direct call of the RECURSIVE QUERY (backward chaining)

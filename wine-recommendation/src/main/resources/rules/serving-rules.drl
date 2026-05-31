@@ -3,8 +3,148 @@ package rules
 import com.ftn.winerec.model.Wine;
 import com.ftn.winerec.model.Recommendation;
 import com.ftn.winerec.model.ServingAdvice;
-import com.ftn.winerec.model.enums.GlassType;
 
-// Serving advice pravila dodajemo u sledećem koraku.
-// Primer kasnije:
-// RED + FULL BODY -> 16-18°C, dekantiranje 30-60 min
+import com.ftn.winerec.model.enums.BodyPreference;
+import com.ftn.winerec.model.enums.GlassType;
+import com.ftn.winerec.model.enums.WineType;
+
+dialect "java"
+
+// =====================================================
+// SERVING ADVICE pravila
+// Ova pravila se okidaju TEK nakon sto postoji Recommendation.
+// Recommendation -> ServingAdvice
+// =====================================================
+
+rule "S1 - Serving advice for sparkling wine"
+    salience 25
+    when
+        $rec: Recommendation($w: wine)
+        Wine(this == $w, wineType == WineType.SPARKLING)
+        not ServingAdvice(wine == $w)
+    then
+        insert(new ServingAdvice(
+                $w,
+                "6-8°C",
+                0,
+                GlassType.FLUTE,
+                "Penušavo vino servirati dobro ohlađeno, u flute ili tulip čaši."
+        ));
+
+        System.out.println("[S1] Serving advice for " + $w.getName()
+                + " | 6-8°C, no decanting");
+end
+
+rule "S2 - Serving advice for sweet wine"
+    salience 24
+    when
+        $rec: Recommendation($w: wine)
+        Wine(this == $w, residualSugar > 30.0)
+        not ServingAdvice(wine == $w)
+    then
+        insert(new ServingAdvice(
+                $w,
+                "6-8°C",
+                0,
+                GlassType.SMALL_DESSERT_GLASS,
+                "Slatko vino servirati rashlađeno, u manjim desertnim čašama."
+        ));
+
+        System.out.println("[S2] Serving advice for " + $w.getName()
+                + " | 6-8°C, dessert glass");
+end
+
+rule "S3 - Serving advice for dry white wine"
+    salience 23
+    when
+        $rec: Recommendation($w: wine)
+        Wine(this == $w, wineType == WineType.WHITE, residualSugar <= 10.0)
+        not ServingAdvice(wine == $w)
+    then
+        insert(new ServingAdvice(
+                $w,
+                "8-10°C",
+                0,
+                GlassType.WHITE_WINE_GLASS,
+                "Suvo belo vino servirati rashlađeno, bez dekantiranja."
+        ));
+
+        System.out.println("[S3] Serving advice for " + $w.getName()
+                + " | 8-10°C, no decanting");
+end
+
+rule "S4 - Serving advice for rose wine"
+    salience 22
+    when
+        $rec: Recommendation($w: wine)
+        Wine(this == $w, wineType == WineType.ROSE)
+        not ServingAdvice(wine == $w)
+    then
+        insert(new ServingAdvice(
+                $w,
+                "8-10°C",
+                0,
+                GlassType.WHITE_WINE_GLASS,
+                "Roze vino servirati rashlađeno, bez dekantiranja."
+        ));
+
+        System.out.println("[S4] Serving advice for " + $w.getName()
+                + " | 8-10°C, no decanting");
+end
+
+rule "S5 - Serving advice for light red wine"
+    salience 21
+    when
+        $rec: Recommendation($w: wine)
+        Wine(this == $w, wineType == WineType.RED, body == BodyPreference.LIGHT)
+        not ServingAdvice(wine == $w)
+    then
+        insert(new ServingAdvice(
+                $w,
+                "14-16°C",
+                15,
+                GlassType.RED_WINE_GLASS,
+                "Lagana crvena vina servirati blago rashlađena, uz kratko dekantiranje."
+        ));
+
+        System.out.println("[S5] Serving advice for " + $w.getName()
+                + " | 14-16°C, decanting 15 min");
+end
+
+rule "S6 - Serving advice for medium red wine"
+    salience 20
+    when
+        $rec: Recommendation($w: wine)
+        Wine(this == $w, wineType == WineType.RED, body == BodyPreference.MEDIUM)
+        not ServingAdvice(wine == $w)
+    then
+        insert(new ServingAdvice(
+                $w,
+                "15-17°C",
+                20,
+                GlassType.RED_WINE_GLASS,
+                "Crveno vino srednjeg tela servirati na umerenoj temperaturi, uz kraće dekantiranje."
+        ));
+
+        System.out.println("[S6] Serving advice for " + $w.getName()
+                + " | 15-17°C, decanting 20 min");
+end
+
+rule "S7 - Serving advice for full red wine"
+    salience 19
+    when
+        $rec: Recommendation($w: wine)
+        Wine(this == $w, wineType == WineType.RED, body == BodyPreference.FULL)
+        not ServingAdvice(wine == $w)
+    then
+        insert(new ServingAdvice(
+                $w,
+                "16-18°C",
+                45,
+                GlassType.RED_WINE_GLASS,
+                "Puno crveno vino servirati na 16-18°C i dekantirati oko 45 minuta. Kod starijih godišta pažljivo zbog mogućeg taloga."
+        ));
+
+        System.out.println("[S7] Serving advice for " + $w.getName()
+                + " | 16-18°C, decanting 45 min");
+end
