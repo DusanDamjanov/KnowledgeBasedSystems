@@ -1,0 +1,13 @@
+package rules;
+
+import com.ftn.winerec.model.RegionHierarchy;
+#FIX: this needs to ne fixed later!
+query belongsToRegion(String $child, String $parent)
+    RegionHierarchy(child == $child, parent == $parent)
+    or
+    (
+        RegionHierarchy(child == $child, $middle : parent)
+        and
+        ?belongsToRegion($middle, $parent;)
+    )
+end

@@ -1,0 +1,83 @@
+package rules
+
+import com.ftn.winerec.model.User;
+import com.ftn.winerec.model.Rating;
+import com.ftn.winerec.model.TasteProfile;
+import com.ftn.winerec.model.Affinity;
+
+import com.ftn.winerec.model.enums.Sweetness;
+import com.ftn.winerec.model.enums.Body;
+import com.ftn.winerec.model.enums.AffinityLevel;
+import com.ftn.winerec.model.enums.Style;
+
+//accumulate sweet/dry progile
+rule "R1 - Dry profile"
+    salience 100
+    when
+        $tp: TasteProfile($u: user, sweetness == null)
+        $total: Long(intValue > 0) from accumulate(
+            Rating(user == $u, score >= 7),
+            count(1))
+        $dry: Long(this >= $total * 0.6) from accumulate(
+            Rating(user == $u, score >= 7, wine.sugar < 10),
+            count(1))
+    then
+        modify($tp) { setSweetness(Sweetness.DRY) }
+        System.out.println("[R1] Profile " + $u.getName() + ": DRY  ("
+                + $dry + "/" + $total + " positive ratings are dry wines)");
+end
+
+
+//accumulate body profile
+rule "R2 - Full body"
+    salience 90
+    when
+        $tp: TasteProfile($u: user, body == null)
+        $total: Long(intValue > 0) from accumulate(
+            Rating(user == $u, score >= 7),
+            count(1))
+        $full: Long(this > $total * 0.5) from accumulate(
+            Rating(user == $u, score >= 7, wine.alcohol > 13.5),
+            count(1))
+    then
+        modify($tp) { setBody(Body.FULL) }
+        System.out.println("[R2] Body of profile " + $u.getName() + ": FULL  ("
+                + $full + "/" + $total + " positive ratings are full-bodied wines)");
+end
+
+
+rule "R3 - Grape affinity"
+    salience 80
+    when
+        $u: User()
+        Rating(user == $u, $grape: wine.grape)
+        not Affinity(user == $u, grape == $grape)
+        $avg: Number() from accumulate(
+            Rating(user == $u, wine.grape == $grape, $sc: score),
+            average($sc))
+        $count: Long() from accumulate(
+            Rating(user == $u, wine.grape == $grape),
+            count(1))
+    then
+        insert(new Affinity(
+            $u,
+            $grape,
+            ($avg.doubleValue() >= 8.0 && $count.longValue() >= 3)
+                ? AffinityLevel.HIGH
+                : (($avg.doubleValue() >= 6.0 && $count.longValue() >= 2)
+                    ? AffinityLevel.MEDIUM
+                    : AffinityLevel.LOW),
+            $avg.doubleValue()
+        ));
+end
+
+
+//style chaining on r1 and r2
+rule "R4 - Bold red style"
+    salience 70
+    when
+        $tp: TasteProfile(sweetness == Sweetness.DRY, body == Body.FULL, style == null)
+    then
+        modify($tp) { setStyle(Style.BOLD_RED) }
+        System.out.println("[R4] Profile style: BOLD RED  (chaining on R1+R2)");
+end

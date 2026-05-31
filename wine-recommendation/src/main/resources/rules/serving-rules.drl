@@ -1,0 +1,10 @@
+package rules
+
+import com.ftn.winerec.model.Wine;
+import com.ftn.winerec.model.Recommendation;
+import com.ftn.winerec.model.ServingAdvice;
+import com.ftn.winerec.model.enums.GlassType;
+
+// Serving advice pravila dodajemo u sledećem koraku.
+// Primer kasnije:
+// RED + FULL BODY -> 16-18°C, dekantiranje 30-60 min

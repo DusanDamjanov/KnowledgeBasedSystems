@@ -1,0 +1,63 @@
+package rules
+
+import com.ftn.winerec.model.User;
+import com.ftn.winerec.model.Wine;
+import com.ftn.winerec.model.TasteProfile;
+import com.ftn.winerec.model.Affinity;
+import com.ftn.winerec.model.Recommendation;
+import com.ftn.winerec.model.RecommendationRequest;
+import com.ftn.winerec.ScoreCalculator;
+
+dialect "java"
+
+rule "R5 - Recommend wine (computed score)"
+    salience 60
+    when
+        $req: RecommendationRequest($u: user, $min: budgetMin, $max: budgetMax, $occasion: occasion)
+        $tp: TasteProfile(user == $u, style != null, $style: style)
+        $w: Wine($grape: grape, price >= $min, price <= $max)
+        Affinity(user == $u, grape == $grape, $level: level)
+        not Recommendation(user == $u, wine == $w)
+    then
+        int styleP = ScoreCalculator.styleMatch($w, $style);
+        int affinityP = ScoreCalculator.affinityPoints($level);
+        int occasionP = ScoreCalculator.occasionPoints($w, $occasion, $max);
+        int budgetP = ScoreCalculator.budgetPoints($w, $min, $max);
+        int total = styleP + affinityP + occasionP + budgetP;
+
+        if (total >= 60) {
+            String why = "style=" + styleP
+                    + ", affinity=" + affinityP + " (" + $level + ")"
+                    + ", occasion=" + occasionP + " (" + $occasion + ")"
+                    + ", budget=" + budgetP;
+
+            Recommendation rec = new Recommendation($u, $w, total, why);
+            insert(rec);
+
+            System.out.println("[R5] RECOMMENDATION: " + $w.getName()
+                    + " | score=" + total + " | " + why);
+        } else {
+            System.out.println("[R5] skipped " + $w.getName()
+                    + " (score " + total + " < 60)");
+        }
+end
+
+
+rule "R6 - Recognized region bonus"
+    salience 50
+    when
+        $rec: Recommendation($w: wine, $sc: score, regionBonusApplied == false)
+        Wine(this == $w, $r: region)
+        belongsToRegion($r, "Old World";)
+    then
+        int boosted = Math.min(100, $sc + 10);
+
+        modify($rec) {
+            setScore(boosted),
+            setExplanation($rec.getExplanation() + " + recognized region (+10)"),
+            setRegionBonusApplied(true)
+        }
+
+        System.out.println("[R6] Recognized-region bonus for " + $w.getName()
+                + " | score " + $sc + " -> " + boosted);
+end
