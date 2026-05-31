@@ -1,6 +1,6 @@
 package com.ftn.winerec.model;
 
-import com.ftn.winerec.model.enums.Body;
+import com.ftn.winerec.model.enums.BodyPreference;
 import com.ftn.winerec.model.enums.WineType;
 
 public class Wine {
@@ -8,11 +8,11 @@ public class Wine {
     private String grape;
     private String region;
     private int vintage;
-    private double alcohol;    // %
-    private double sugar;      // g/l
+    private double alcoholPercentage;    // %
+    private double residualSugar;      // g/l
     private double acidity;    // g/l
     private int tannins;       // 1-10
-    private Body body;
+    private BodyPreference body;
     private WineType wineType;
     private double price;      // EUR
 
@@ -20,13 +20,13 @@ public class Wine {
 
     public Wine(String name, String grape, String region, int vintage,
                 double alcohol, double sugar, double acidity, int tannins,
-                Body body, WineType wineType, double price) {
+                BodyPreference body, WineType wineType, double price) {
         this.name = name;
         this.grape = grape;
         this.region = region;
         this.vintage = vintage;
-        this.alcohol = alcohol;
-        this.sugar = sugar;
+        this.alcoholPercentage = alcohol;
+        this.residualSugar = sugar;
         this.acidity = acidity;
         this.tannins = tannins;
         this.body = body;
@@ -46,11 +46,11 @@ public class Wine {
     public int getVintage() { return vintage; }
     public void setVintage(int vintage) { this.vintage = vintage; }
 
-    public double getAlcohol() { return alcohol; }
-    public void setAlcohol(double alcohol) { this.alcohol = alcohol; }
+    public double getAlcoholPercentage() { return alcoholPercentage; }
+    public void setAlcoholPercentage(double alcoholPercentage) { this.alcoholPercentage = alcoholPercentage; }
 
-    public double getSugar() { return sugar; }
-    public void setSugar(double sugar) { this.sugar = sugar; }
+    public double getResidualSugar() { return residualSugar; }
+    public void setResidualSugar(double residualSugar) { this.residualSugar = residualSugar; }
 
     public double getAcidity() { return acidity; }
     public void setAcidity(double acidity) { this.acidity = acidity; }
@@ -58,8 +58,8 @@ public class Wine {
     public int getTannins() { return tannins; }
     public void setTannins(int tannins) { this.tannins = tannins; }
 
-    public Body getBody() { return body; }
-    public void setBody(Body body) { this.body = body; }
+    public BodyPreference getBody() { return body; }
+    public void setBody(BodyPreference body) { this.body = body; }
 
     public WineType getWineType() { return wineType; }
     public void setWineType(WineType wineType) { this.wineType = wineType; }

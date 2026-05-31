@@ -2,9 +2,9 @@ package com.ftn.winerec;
 
 import com.ftn.winerec.model.Wine;
 import com.ftn.winerec.model.enums.AffinityLevel;
-import com.ftn.winerec.model.enums.Body;
+import com.ftn.winerec.model.enums.BodyPreference;
 import com.ftn.winerec.model.enums.Occasion;
-import com.ftn.winerec.model.enums.Style;
+import com.ftn.winerec.model.enums.StyleCategory;
 import com.ftn.winerec.model.enums.WineType;
 
 /**
@@ -27,7 +27,7 @@ public class ScoreCalculator {
 
     //style match (0-35)
 
-    public static int styleMatch(Wine w, Style style) {
+    public static int styleMatch(Wine w, StyleCategory style) {
         if (style == null) return 0;
         switch (style) {
             case BOLD_RED:      return boldRed(w);
@@ -43,8 +43,8 @@ public class ScoreCalculator {
     private static int boldRed(Wine w) {
         int p = 0;
         if (w.getWineType() == WineType.RED) p += 12;
-        if (w.getBody() == Body.FULL) p += 12;
-        else if (w.getBody() == Body.MEDIUM) p += 6;        // partial
+        if (w.getBody() == BodyPreference.FULL) p += 12;
+        else if (w.getBody() == BodyPreference.MEDIUM) p += 6;        // partial
         if (w.getTannins() >= 7) p += 11;
         else if (w.getTannins() >= 5) p += 6;               // partial
         return Math.min(35, p);
@@ -53,7 +53,7 @@ public class ScoreCalculator {
     private static int elegantRed(Wine w) {
         int p = 0;
         if (w.getWineType() == WineType.RED) p += 12;
-        if (w.getBody() == Body.LIGHT || w.getBody() == Body.MEDIUM) p += 12;
+        if (w.getBody() == BodyPreference.LIGHT || w.getBody() == BodyPreference.MEDIUM) p += 12;
         if (w.getTannins() <= 6) p += 6;
         if (w.getAcidity() >= 5.5) p += 5;
         return Math.min(35, p);
@@ -62,7 +62,7 @@ public class ScoreCalculator {
     private static int freshWhite(Wine w) {
         int p = 0;
         if (w.getWineType() == WineType.WHITE) p += 12;
-        if (w.getBody() == Body.LIGHT) p += 12;
+        if (w.getBody() == BodyPreference.LIGHT) p += 12;
         if (w.getAcidity() >= 6.0) p += 11;
         else if (w.getAcidity() >= 5.0) p += 6;             // partial
         return Math.min(35, p);
@@ -71,7 +71,7 @@ public class ScoreCalculator {
     private static int aromaticWhite(Wine w) {
         int p = 0;
         if (w.getWineType() == WineType.WHITE) p += 12;
-        if (w.getBody() == Body.LIGHT || w.getBody() == Body.MEDIUM) p += 11;
+        if (w.getBody() == BodyPreference.LIGHT || w.getBody() == BodyPreference.MEDIUM) p += 11;
         if (w.getAcidity() >= 5.5) p += 12;
         return Math.min(35, p);
     }
@@ -79,15 +79,15 @@ public class ScoreCalculator {
     private static int richWhite(Wine w) {
         int p = 0;
         if (w.getWineType() == WineType.WHITE) p += 12;
-        if (w.getBody() == Body.FULL || w.getBody() == Body.MEDIUM) p += 12;
+        if (w.getBody() == BodyPreference.FULL || w.getBody() == BodyPreference.MEDIUM) p += 12;
         if (w.getAcidity() <= 6.0) p += 11;
         return Math.min(35, p);
     }
 
     private static int sweetDessert(Wine w) {
         int p = 0;
-        if (w.getSugar() >= 30) p += 20;
-        else if (w.getSugar() >= 10) p += 10;               // partial
+        if (w.getResidualSugar() >= 30) p += 20;
+        else if (w.getResidualSugar() >= 10) p += 10;               // partial
         if (w.getAcidity() >= 6.0) p += 15;
         return Math.min(35, p);
     }
@@ -118,7 +118,7 @@ public class ScoreCalculator {
             }
             case DINNER_FOR_TWO: {
                 int d = 0;
-                if (w.getAlcohol() <= 13.5) d += 10;                // not too heavy
+                if (w.getAlcoholPercentage() <= 13.5) d += 10;                // not too heavy
                 else d += 5;
                 if (w.getPrice() >= 0.3 * budgetMax && w.getPrice() <= 0.8 * budgetMax) d += 10;
                 return Math.min(20, d);

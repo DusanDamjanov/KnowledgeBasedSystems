@@ -2,22 +2,46 @@ package rules
 
 import com.ftn.winerec.model.User;
 import com.ftn.winerec.model.Wine;
-import com.ftn.winerec.model.TasteProfile;
 import com.ftn.winerec.model.Affinity;
 import com.ftn.winerec.model.Recommendation;
 import com.ftn.winerec.model.RecommendationRequest;
+import com.ftn.winerec.model.UserStyleProfile;
 import com.ftn.winerec.ScoreCalculator;
 
 dialect "java"
 
+
 rule "R5a - Recommend wine (computed score >= 60)"
     salience 60
     when
-        $req: RecommendationRequest($u: user, $min: budgetMin, $max: budgetMax, $occasion: occasion)
-        $tp: TasteProfile(user == $u, style != null, $style: style)
-        $w: Wine($grape: grape, price >= $min, price <= $max)
-        Affinity(user == $u, grape == $grape, $level: level)
-        not Recommendation(user == $u, wine == $w)
+        $req: RecommendationRequest(
+            $u: user,
+            $min: budgetMin,
+            $max: budgetMax,
+            $occasion: occasion
+        )
+
+        $usp: UserStyleProfile(
+            user == $u,
+            $style: style
+        )
+
+        $w: Wine(
+            $grape: grape,
+            price >= $min,
+            price <= $max
+        )
+
+        Affinity(
+            user == $u,
+            grape == $grape,
+            $level: level
+        )
+
+        not Recommendation(
+            user == $u,
+            wine == $w
+        )
 
         $styleP: Integer() from ScoreCalculator.styleMatch($w, $style)
         $affinityP: Integer() from ScoreCalculator.affinityPoints($level)
@@ -29,6 +53,7 @@ rule "R5a - Recommend wine (computed score >= 60)"
         int total = $styleP + $affinityP + $occasionP + $budgetP;
 
         String why = "style=" + $styleP
+                + " (" + $style + ")"
                 + ", affinity=" + $affinityP + " (" + $level + ")"
                 + ", occasion=" + $occasionP + " (" + $occasion + ")"
                 + ", budget=" + $budgetP;
@@ -44,11 +69,34 @@ end
 rule "R5b - Skip wine (computed score < 60)"
     salience 60
     when
-        $req: RecommendationRequest($u: user, $min: budgetMin, $max: budgetMax, $occasion: occasion)
-        $tp: TasteProfile(user == $u, style != null, $style: style)
-        $w: Wine($grape: grape, price >= $min, price <= $max)
-        Affinity(user == $u, grape == $grape, $level: level)
-        not Recommendation(user == $u, wine == $w)
+        $req: RecommendationRequest(
+            $u: user,
+            $min: budgetMin,
+            $max: budgetMax,
+            $occasion: occasion
+        )
+
+        $usp: UserStyleProfile(
+            user == $u,
+            $style: style
+        )
+
+        $w: Wine(
+            $grape: grape,
+            price >= $min,
+            price <= $max
+        )
+
+        Affinity(
+            user == $u,
+            grape == $grape,
+            $level: level
+        )
+
+        not Recommendation(
+            user == $u,
+            wine == $w
+        )
 
         $styleP: Integer() from ScoreCalculator.styleMatch($w, $style)
         $affinityP: Integer() from ScoreCalculator.affinityPoints($level)
@@ -60,15 +108,25 @@ rule "R5b - Skip wine (computed score < 60)"
         int total = $styleP + $affinityP + $occasionP + $budgetP;
 
         System.out.println("[R5] skipped " + $w.getName()
-                + " (score " + total + " < 60)");
+                + " | style=" + $style
+                + " | score=" + total + " < 60");
 end
 
 
 rule "R6 - Recognized region bonus"
     salience 50
     when
-        $rec: Recommendation($w: wine, $sc: score, regionBonusApplied == false)
-        Wine(this == $w, $r: region)
+        $rec: Recommendation(
+            $w: wine,
+            $sc: score,
+            regionBonusApplied == false
+        )
+
+        Wine(
+            this == $w,
+            $r: region
+        )
+
         belongsToRegion($r, "Old World";)
     then
         int boosted = Math.min(100, $sc + 10);

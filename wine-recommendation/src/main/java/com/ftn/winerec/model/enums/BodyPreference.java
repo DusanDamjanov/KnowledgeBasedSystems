@@ -1,5 +1,5 @@
 package com.ftn.winerec.model.enums;
 
-public enum Body {
+public enum BodyPreference {
     LIGHT, MEDIUM, FULL
 }

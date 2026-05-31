@@ -1,83 +1,462 @@
 package rules
 
 import com.ftn.winerec.model.User;
+import com.ftn.winerec.model.Wine;
 import com.ftn.winerec.model.Rating;
 import com.ftn.winerec.model.TasteProfile;
 import com.ftn.winerec.model.Affinity;
+import com.ftn.winerec.model.UserStyleProfile;
 
-import com.ftn.winerec.model.enums.Sweetness;
-import com.ftn.winerec.model.enums.Body;
+import com.ftn.winerec.model.enums.SweetnessPreference;
+import com.ftn.winerec.model.enums.BodyPreference;
+import com.ftn.winerec.model.enums.TanninPreference;
+import com.ftn.winerec.model.enums.AcidityPreference;
+import com.ftn.winerec.model.enums.StyleCategory;
 import com.ftn.winerec.model.enums.AffinityLevel;
-import com.ftn.winerec.model.enums.Style;
 
-//accumulate sweet/dry progile
-rule "R1 - Dry profile"
+dialect "java"
+
+
+// =====================================================
+// NIVO 1 — Iz istorije ocena zaključujemo osnovne preference
+// Rating + Wine -> TasteProfile.sweetness/body/tannins/acidity
+// =====================================================
+
+rule "P1 - Dry sweetness preference from positive ratings"
     salience 100
     when
-        $tp: TasteProfile($u: user, sweetness == null)
-        $total: Long(intValue > 0) from accumulate(
+        $u: User()
+        $tp: TasteProfile(user == $u, sweetness == null)
+
+        $positiveCount: Number(intValue >= 3) from accumulate(
             Rating(user == $u, score >= 7),
-            count(1))
-        $dry: Long(this >= $total * 0.6) from accumulate(
-            Rating(user == $u, score >= 7, wine.sugar < 10),
-            count(1))
+            count(1)
+        )
+
+        $dryCount: Number() from accumulate(
+            Rating(user == $u, score >= 7, wine.residualSugar < 10),
+            count(1)
+        )
+
+        eval($dryCount.doubleValue() / $positiveCount.doubleValue() > 0.60)
     then
-        modify($tp) { setSweetness(Sweetness.DRY) }
-        System.out.println("[R1] Profile " + $u.getName() + ": DRY  ("
-                + $dry + "/" + $total + " positive ratings are dry wines)");
+        modify($tp) {
+            setSweetness(SweetnessPreference.DRY)
+        };
+        System.out.println("[P1] User " + $u.getName() + " prefers DRY wines");
 end
 
 
-//accumulate body profile
-rule "R2 - Full body"
+rule "P2 - Semi dry sweetness preference from positive ratings"
+    salience 99
+    when
+        $u: User()
+        $tp: TasteProfile(user == $u, sweetness == null)
+
+        $positiveCount: Number(intValue >= 3) from accumulate(
+            Rating(user == $u, score >= 7),
+            count(1)
+        )
+
+        $semiDryCount: Number() from accumulate(
+            Rating(user == $u, score >= 7, wine.residualSugar >= 10, wine.residualSugar <= 30),
+            count(1)
+        )
+
+        eval($semiDryCount.doubleValue() / $positiveCount.doubleValue() >= 0.30)
+    then
+        modify($tp) {
+            setSweetness(SweetnessPreference.SEMI_DRY)
+        };
+        System.out.println("[P2] User " + $u.getName() + " prefers SEMI_DRY wines");
+end
+
+
+rule "P3 - Sweet sweetness preference from positive ratings"
+    salience 98
+    when
+        $u: User()
+        $tp: TasteProfile(user == $u, sweetness == null)
+
+        $positiveCount: Number(intValue >= 3) from accumulate(
+            Rating(user == $u, score >= 7),
+            count(1)
+        )
+
+        $sweetCount: Number() from accumulate(
+            Rating(user == $u, score >= 7, wine.residualSugar > 30),
+            count(1)
+        )
+
+        eval($sweetCount.doubleValue() / $positiveCount.doubleValue() > 0.60)
+    then
+        modify($tp) {
+            setSweetness(SweetnessPreference.SWEET)
+        };
+        System.out.println("[P3] User " + $u.getName() + " prefers SWEET wines");
+end
+
+
+rule "P4 - Light body preference from positive ratings"
+    salience 95
+    when
+        $u: User()
+        $tp: TasteProfile(user == $u, body == null)
+
+        $positiveCount: Number(intValue >= 3) from accumulate(
+            Rating(user == $u, score >= 7),
+            count(1)
+        )
+
+        $lightCount: Number() from accumulate(
+            Rating(user == $u, score >= 7, wine.alcoholPercentage < 12.5),
+            count(1)
+        )
+
+        eval($lightCount.doubleValue() / $positiveCount.doubleValue() > 0.60)
+    then
+        modify($tp) {
+            setBody(BodyPreference.LIGHT)
+        };
+        System.out.println("[P4] User " + $u.getName() + " prefers LIGHT body");
+end
+
+
+rule "P5 - Medium body preference from positive ratings"
+    salience 94
+    when
+        $u: User()
+        $tp: TasteProfile(user == $u, body == null)
+
+        $positiveCount: Number(intValue >= 3) from accumulate(
+            Rating(user == $u, score >= 7),
+            count(1)
+        )
+
+        $mediumCount: Number() from accumulate(
+            Rating(user == $u, score >= 7, wine.alcoholPercentage >= 12.5, wine.alcoholPercentage <= 13.5),
+            count(1)
+        )
+
+        eval($mediumCount.doubleValue() / $positiveCount.doubleValue() >= 0.40)
+    then
+        modify($tp) {
+            setBody(BodyPreference.MEDIUM)
+        };
+        System.out.println("[P5] User " + $u.getName() + " prefers MEDIUM body");
+end
+
+
+rule "P6 - Full body preference from positive ratings"
+    salience 93
+    when
+        $u: User()
+        $tp: TasteProfile(user == $u, body == null)
+
+        $positiveCount: Number(intValue >= 3) from accumulate(
+            Rating(user == $u, score >= 7),
+            count(1)
+        )
+
+        $fullCount: Number() from accumulate(
+            Rating(user == $u, score >= 7, wine.alcoholPercentage > 13.5),
+            count(1)
+        )
+
+        eval($fullCount.doubleValue() / $positiveCount.doubleValue() > 0.50)
+    then
+        modify($tp) {
+            setBody(BodyPreference.FULL)
+        };
+        System.out.println("[P6] User " + $u.getName() + " prefers FULL body");
+end
+
+
+rule "P7 - High tannin preference from positive ratings"
     salience 90
     when
-        $tp: TasteProfile($u: user, body == null)
-        $total: Long(intValue > 0) from accumulate(
+        $u: User()
+        $tp: TasteProfile(user == $u, tannins == null)
+
+        $positiveCount: Number(intValue >= 3) from accumulate(
             Rating(user == $u, score >= 7),
-            count(1))
-        $full: Long(this > $total * 0.5) from accumulate(
-            Rating(user == $u, score >= 7, wine.alcohol > 13.5),
-            count(1))
+            count(1)
+        )
+
+        $highTanninCount: Number() from accumulate(
+            Rating(user == $u, score >= 7, wine.tannins >= 7),
+            count(1)
+        )
+
+        eval($highTanninCount.doubleValue() / $positiveCount.doubleValue() >= 0.50)
     then
-        modify($tp) { setBody(Body.FULL) }
-        System.out.println("[R2] Body of profile " + $u.getName() + ": FULL  ("
-                + $full + "/" + $total + " positive ratings are full-bodied wines)");
+        modify($tp) {
+            setTannins(TanninPreference.HIGH)
+        };
+        System.out.println("[P7] User " + $u.getName() + " prefers HIGH tannins");
 end
 
 
-rule "R3 - Grape affinity"
+rule "P8 - Medium tannin preference fallback"
+    salience 89
+    when
+        $u: User()
+        $tp: TasteProfile(user == $u, tannins == null)
+    then
+        modify($tp) {
+            setTannins(TanninPreference.MEDIUM)
+        };
+        System.out.println("[P8] User " + $u.getName() + " gets fallback MEDIUM tannins");
+end
+
+
+rule "P9 - High acidity preference from positive ratings"
+    salience 88
+    when
+        $u: User()
+        $tp: TasteProfile(user == $u, acidity == null)
+
+        $positiveCount: Number(intValue >= 3) from accumulate(
+            Rating(user == $u, score >= 7),
+            count(1)
+        )
+
+        $highAcidityCount: Number() from accumulate(
+            Rating(user == $u, score >= 7, wine.acidity >= 6.0),
+            count(1)
+        )
+
+        eval($highAcidityCount.doubleValue() / $positiveCount.doubleValue() >= 0.50)
+    then
+        modify($tp) {
+            setAcidity(AcidityPreference.HIGH)
+        };
+        System.out.println("[P9] User " + $u.getName() + " prefers HIGH acidity");
+end
+
+
+rule "P10 - Medium acidity preference fallback"
+    salience 87
+    when
+        $u: User()
+        $tp: TasteProfile(user == $u, acidity == null)
+    then
+        modify($tp) {
+            setAcidity(AcidityPreference.MEDIUM)
+        };
+        System.out.println("[P10] User " + $u.getName() + " gets fallback MEDIUM acidity");
+end
+
+
+
+// =====================================================
+// NIVO 2 — Afinitet prema sorti
+// Rating history + accumulate -> Affinity
+// =====================================================
+
+rule "P11 - High grape affinity"
     salience 80
     when
         $u: User()
         Rating(user == $u, $grape: wine.grape)
+
         not Affinity(user == $u, grape == $grape)
-        $avg: Number() from accumulate(
-            Rating(user == $u, wine.grape == $grape, $sc: score),
-            average($sc))
-        $count: Long() from accumulate(
+
+        $count: Number(intValue >= 3) from accumulate(
             Rating(user == $u, wine.grape == $grape),
-            count(1))
+            count(1)
+        )
+
+        $avg: Number(doubleValue >= 8.0) from accumulate(
+            Rating(user == $u, wine.grape == $grape, $score: score),
+            average($score)
+        )
     then
-        insert(new Affinity(
-            $u,
-            $grape,
-            ($avg.doubleValue() >= 8.0 && $count.longValue() >= 3)
-                ? AffinityLevel.HIGH
-                : (($avg.doubleValue() >= 6.0 && $count.longValue() >= 2)
-                    ? AffinityLevel.MEDIUM
-                    : AffinityLevel.LOW),
-            $avg.doubleValue()
-        ));
+        insert(new Affinity($u, $grape, AffinityLevel.HIGH, $avg.doubleValue()));
+        System.out.println("[P11] HIGH affinity for grape: " + $grape);
 end
 
 
-//style chaining on r1 and r2
-rule "R4 - Bold red style"
+rule "P12 - Medium grape affinity"
+    salience 79
+    when
+        $u: User()
+        Rating(user == $u, $grape: wine.grape)
+
+        not Affinity(user == $u, grape == $grape)
+
+        $count: Number(intValue >= 2) from accumulate(
+            Rating(user == $u, wine.grape == $grape),
+            count(1)
+        )
+
+        $avg: Number(doubleValue >= 6.0, doubleValue < 8.0) from accumulate(
+            Rating(user == $u, wine.grape == $grape, $score: score),
+            average($score)
+        )
+    then
+        insert(new Affinity($u, $grape, AffinityLevel.MEDIUM, $avg.doubleValue()));
+        System.out.println("[P12] MEDIUM affinity for grape: " + $grape);
+end
+
+
+rule "P13 - Low grape affinity"
+    salience 78
+    when
+        $u: User()
+        Rating(user == $u, $grape: wine.grape)
+
+        not Affinity(user == $u, grape == $grape)
+
+        $avg: Number(doubleValue < 6.0) from accumulate(
+            Rating(user == $u, wine.grape == $grape, $score: score),
+            average($score)
+        )
+    then
+        insert(new Affinity($u, $grape, AffinityLevel.LOW, $avg.doubleValue()));
+        System.out.println("[P13] LOW affinity for grape: " + $grape);
+end
+
+
+
+// =====================================================
+// NIVO 3 — Iz osnovnih preferenci zaključujemo stil korisnika
+// TasteProfile + Affinity -> UserStyleProfile
+// =====================================================
+
+rule "P14 - Elegant red style"
     salience 70
     when
-        $tp: TasteProfile(sweetness == Sweetness.DRY, body == Body.FULL, style == null)
+        $u: User()
+        TasteProfile(
+            user == $u,
+            sweetness == SweetnessPreference.DRY,
+            body == BodyPreference.LIGHT || body == BodyPreference.MEDIUM,
+            tannins == TanninPreference.LOW || tannins == TanninPreference.MEDIUM,
+            acidity == AcidityPreference.HIGH
+        )
+
+        not UserStyleProfile(user == $u, style == StyleCategory.ELEGANT_RED)
     then
-        modify($tp) { setStyle(Style.BOLD_RED) }
-        System.out.println("[R4] Profile style: BOLD RED  (chaining on R1+R2)");
+        insert(new UserStyleProfile(
+            $u,
+            StyleCategory.ELEGANT_RED,
+            "Korisnik preferira suva vina, lagano/srednje telo, niže tanine i visoku kiselost."
+        ));
+        System.out.println("[P14] Style inferred: ELEGANT_RED");
+end
+
+
+rule "P15 - Bold red style"
+    salience 69
+    when
+        $u: User()
+        TasteProfile(
+            user == $u,
+            sweetness == SweetnessPreference.DRY,
+            body == BodyPreference.FULL,
+            tannins == TanninPreference.HIGH,
+            acidity == AcidityPreference.MEDIUM || acidity == AcidityPreference.HIGH
+        )
+
+        not UserStyleProfile(user == $u, style == StyleCategory.BOLD_RED)
+    then
+        insert(new UserStyleProfile(
+            $u,
+            StyleCategory.BOLD_RED,
+            "Korisnik preferira suva vina, puno telo i visoke tanine."
+        ));
+        System.out.println("[P15] Style inferred: BOLD_RED");
+end
+
+
+rule "P16 - Fresh white style"
+    salience 68
+    when
+        $u: User()
+        TasteProfile(
+            user == $u,
+            sweetness == SweetnessPreference.DRY,
+            body == BodyPreference.LIGHT,
+            acidity == AcidityPreference.HIGH
+        )
+
+        not UserStyleProfile(user == $u, style == StyleCategory.FRESH_WHITE)
+    then
+        insert(new UserStyleProfile(
+            $u,
+            StyleCategory.FRESH_WHITE,
+            "Korisnik preferira suva, lagana i sveža vina sa visokom kiselošću."
+        ));
+        System.out.println("[P16] Style inferred: FRESH_WHITE");
+end
+
+
+rule "P17 - Aromatic white style"
+    salience 67
+    when
+        $u: User()
+        TasteProfile(
+            user == $u,
+            sweetness == SweetnessPreference.DRY || sweetness == SweetnessPreference.SEMI_DRY,
+            body == BodyPreference.LIGHT || body == BodyPreference.MEDIUM,
+            acidity == AcidityPreference.HIGH
+        )
+
+        Affinity(user == $u, grape in ("Riesling", "Sauvignon Blanc", "Gewurztraminer"), level != AffinityLevel.LOW)
+
+        not UserStyleProfile(user == $u, style == StyleCategory.AROMATIC_WHITE)
+    then
+        insert(new UserStyleProfile(
+            $u,
+            StyleCategory.AROMATIC_WHITE,
+            "Korisnik preferira aromatična bela vina: suvo/polusuvo, lagano/srednje telo i visoku kiselost."
+        ));
+        System.out.println("[P17] Style inferred: AROMATIC_WHITE");
+end
+
+
+rule "P18 - Rich white style"
+    salience 66
+    when
+        $u: User()
+        TasteProfile(
+            user == $u,
+            sweetness == SweetnessPreference.DRY,
+            body == BodyPreference.MEDIUM || body == BodyPreference.FULL,
+            acidity == AcidityPreference.MEDIUM
+        )
+
+        Affinity(user == $u, grape in ("Chardonnay", "Viognier"), level != AffinityLevel.LOW)
+
+        not UserStyleProfile(user == $u, style == StyleCategory.RICH_WHITE)
+    then
+        insert(new UserStyleProfile(
+            $u,
+            StyleCategory.RICH_WHITE,
+            "Korisnik preferira bogatija bela vina srednjeg/punog tela i srednje kiseline."
+        ));
+        System.out.println("[P18] Style inferred: RICH_WHITE");
+end
+
+
+rule "P19 - Sweet dessert style"
+    salience 65
+    when
+        $u: User()
+        TasteProfile(
+            user == $u,
+            sweetness == SweetnessPreference.SWEET,
+            body == BodyPreference.MEDIUM || body == BodyPreference.FULL,
+            acidity == AcidityPreference.HIGH
+        )
+
+        not UserStyleProfile(user == $u, style == StyleCategory.SWEET_DESSERT)
+    then
+        insert(new UserStyleProfile(
+            $u,
+            StyleCategory.SWEET_DESSERT,
+            "Korisnik preferira slatka vina sa srednjim/punim telom i dobrom kiselošću."
+        ));
+        System.out.println("[P19] Style inferred: SWEET_DESSERT");
 end

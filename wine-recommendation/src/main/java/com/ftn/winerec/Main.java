@@ -15,14 +15,15 @@ import com.ftn.winerec.model.RegionHierarchy;
 import com.ftn.winerec.model.TasteProfile;
 import com.ftn.winerec.model.Wine;
 import com.ftn.winerec.model.RecommendationRequest;
-import com.ftn.winerec.model.enums.Body;
+import com.ftn.winerec.model.enums.BodyPreference;
 import com.ftn.winerec.model.enums.WineType;
 import com.ftn.winerec.model.enums.Occasion;
 
 public class Main {
 
     public static void main(String[] args) {
-
+        System.out.println("JAVA VERSION = " + System.getProperty("java.version"));
+        System.out.println("JAVA HOME = " + System.getProperty("java.home"));
         //initialize drools
         KieServices ks = KieServices.Factory.get();
         KieContainer kc = ks.getKieClasspathContainer();
@@ -33,12 +34,12 @@ public class Main {
         ksession.insert(marko);
 
         //wine
-        Wine cab1       = new Wine("Penfolds Bin 407", "Cabernet Sauvignon", "Coonawarra",  2018, 14.0, 2.0, 5.5, 8, Body.FULL,  WineType.RED,  45.0);
-        Wine cab2       = new Wine("Beringer Knights",  "Cabernet Sauvignon", "Napa",        2017, 13.8, 3.0, 5.0, 8, Body.FULL,  WineType.RED,  50.0);
-        Wine cab3       = new Wine("Errazuriz Max",     "Cabernet Sauvignon", "Aconcagua",   2019, 14.2, 2.0, 5.2, 7, Body.FULL,  WineType.RED,  25.0);
-        Wine merlot     = new Wine("Merlot Reserve",    "Merlot",             "Maipo",       2018, 13.6, 4.0, 5.0, 6, Body.FULL,  WineType.RED,  20.0);
-        Wine sb         = new Wine("Cloudy Bay SB",     "Sauvignon Blanc",    "Marlborough", 2022, 12.0, 5.0, 7.5, 2, Body.LIGHT, WineType.WHITE,30.0);
-        Wine cantemerle = new Wine("Chateau Cantemerle","Cabernet Sauvignon", "Haut-Medoc",  2018, 13.5, 2.5, 5.5, 8, Body.FULL,  WineType.RED,  48.0);
+        Wine cab1       = new Wine("Penfolds Bin 407", "Cabernet Sauvignon", "Coonawarra",  2018, 14.0, 2.0, 5.5, 8, BodyPreference.FULL,  WineType.RED,  45.0);
+        Wine cab2       = new Wine("Beringer Knights",  "Cabernet Sauvignon", "Napa",        2017, 13.8, 3.0, 5.0, 8, BodyPreference.FULL,  WineType.RED,  50.0);
+        Wine cab3       = new Wine("Errazuriz Max",     "Cabernet Sauvignon", "Aconcagua",   2019, 14.2, 2.0, 5.2, 7, BodyPreference.FULL,  WineType.RED,  25.0);
+        Wine merlot     = new Wine("Merlot Reserve",    "Merlot",             "Maipo",       2018, 13.6, 4.0, 5.0, 6, BodyPreference.FULL,  WineType.RED,  20.0);
+        Wine sb         = new Wine("Cloudy Bay SB",     "Sauvignon Blanc",    "Marlborough", 2022, 12.0, 5.0, 7.5, 2, BodyPreference.LIGHT, WineType.WHITE,30.0);
+        Wine cantemerle = new Wine("Chateau Cantemerle","Cabernet Sauvignon", "Haut-Medoc",  2018, 13.5, 2.5, 5.5, 8, BodyPreference.FULL,  WineType.RED,  48.0);
 
         for (Wine w : new Wine[]{cab1, cab2, cab3, merlot, sb, cantemerle}) {
             ksession.insert(w);
@@ -115,7 +116,7 @@ public class Main {
         QueryResults results =
                 ksession.getQueryResults("belongsToRegion", "Pomerol", Variable.v);
         for (QueryResultsRow row : results) {
-            System.out.println("   -> " + row.get("parent"));
+            System.out.println("   -> " + row.get("$parent"));
         }
 
         ksession.dispose();

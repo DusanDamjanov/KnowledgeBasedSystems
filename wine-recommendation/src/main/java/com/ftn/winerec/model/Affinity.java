@@ -17,6 +17,13 @@ public class Affinity {
         this.average = average;
     }
 
+//    public Affinity(User user, String grape, AffinityLevel level) {
+//        this.user = user;
+//        this.grape = grape;
+//        this.level = level;
+//        this.average = 0;
+//    }
+
     public User getUser() { return user; }
     public void setUser(User user) { this.user = user; }
 
