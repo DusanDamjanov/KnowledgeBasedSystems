@@ -8,6 +8,9 @@ import com.ftn.winerec.model.Affinity;
 import com.ftn.winerec.model.Recommendation;
 import com.ftn.winerec.model.RegionHierarchy;
 import com.ftn.winerec.model.RecommendationRequest;
+import com.ftn.winerec.model.StyleScore;
+import com.ftn.winerec.model.OccasionScore;
+import com.ftn.winerec.model.ScoredCandidate;
 import com.ftn.winerec.ScoreCalculator;
 
 import com.ftn.winerec.model.enums.Sweetness;
@@ -26,7 +29,7 @@ query belongsToRegion(String child, String parent)
 end
 
 
-//accumulate sweet/dry progile
+//accumulate sweet/dry profile
 rule "R1 - Dry profile"
     salience 100
     when
@@ -62,36 +65,107 @@ rule "R2 - Full body"
 end
 
 
-//grape affinity accumulate (review plus count)
-rule "R3 - Grape affinity"
+//grape affinity - HIGH (avg >= 8 AND count >= 3)
+rule "R3a - High grape affinity"
     salience 80
     when
         $u: User()
         Rating(user == $u, $grape: wine.grape)
         not Affinity(user == $u, grape == $grape)
-        $avg: Number() from accumulate(
+        $avg: Number(doubleValue >= 8) from accumulate(
+            Rating(user == $u, wine.grape == $grape, $sc: score),
+            average($sc))
+        $count: Long(this >= 3) from accumulate(
+            Rating(user == $u, wine.grape == $grape),
+            count(1))
+    then
+        insert(new Affinity($u, $grape, AffinityLevel.HIGH, $avg.doubleValue()));
+        System.out.println("[R3a] HIGH affinity: " + $grape
+                + "  (average " + String.format("%.2f", $avg.doubleValue())
+                + ", " + $count + " ratings)");
+end
+
+//grape affinity - MEDIUM (avg in [6,8) AND count >= 2)  -- branch A
+//                        OR (avg >= 8 AND count == 2)   -- branch B (good avg but few ratings)
+rule "R3b - Medium grape affinity (avg 6 to 8)"
+    salience 80
+    when
+        $u: User()
+        Rating(user == $u, $grape: wine.grape)
+        not Affinity(user == $u, grape == $grape)
+        $avg: Number(doubleValue >= 6, doubleValue < 8) from accumulate(
+            Rating(user == $u, wine.grape == $grape, $sc: score),
+            average($sc))
+        $count: Long(this >= 2) from accumulate(
+            Rating(user == $u, wine.grape == $grape),
+            count(1))
+    then
+        insert(new Affinity($u, $grape, AffinityLevel.MEDIUM, $avg.doubleValue()));
+        System.out.println("[R3b] MEDIUM affinity: " + $grape
+                + "  (average " + String.format("%.2f", $avg.doubleValue())
+                + ", " + $count + " ratings)");
+end
+
+rule "R3b2 - Medium grape affinity (high avg but only 2 ratings)"
+    salience 80
+    when
+        $u: User()
+        Rating(user == $u, $grape: wine.grape)
+        not Affinity(user == $u, grape == $grape)
+        $avg: Number(doubleValue >= 8) from accumulate(
+            Rating(user == $u, wine.grape == $grape, $sc: score),
+            average($sc))
+        $count: Long(this == 2) from accumulate(
+            Rating(user == $u, wine.grape == $grape),
+            count(1))
+    then
+        insert(new Affinity($u, $grape, AffinityLevel.MEDIUM, $avg.doubleValue()));
+        System.out.println("[R3b2] MEDIUM affinity: " + $grape
+                + "  (average " + String.format("%.2f", $avg.doubleValue())
+                + ", " + $count + " ratings - high avg, low count)");
+end
+
+//grape affinity - LOW (avg < 6 OR count <= 1)
+rule "R3c - Low grape affinity (low average)"
+    salience 80
+    when
+        $u: User()
+        Rating(user == $u, $grape: wine.grape)
+        not Affinity(user == $u, grape == $grape)
+        $avg: Number(doubleValue < 6) from accumulate(
             Rating(user == $u, wine.grape == $grape, $sc: score),
             average($sc))
         $count: Long() from accumulate(
             Rating(user == $u, wine.grape == $grape),
             count(1))
     then
-        AffinityLevel level;
-        if ($avg.doubleValue() >= 8 && $count >= 3) {
-            level = AffinityLevel.HIGH;
-        } else if ($avg.doubleValue() >= 6 && $count >= 2) {
-            level = AffinityLevel.MEDIUM;
-        } else {
-            level = AffinityLevel.LOW;
-        }
-        insert(new Affinity($u, $grape, level, $avg.doubleValue()));
-        System.out.println("[R3] Affinity: " + $grape + " = " + level
+        insert(new Affinity($u, $grape, AffinityLevel.LOW, $avg.doubleValue()));
+        System.out.println("[R3c] LOW affinity: " + $grape
                 + "  (average " + String.format("%.2f", $avg.doubleValue())
-                + ", " + $count + " ratings)");
+                + ", " + $count + " ratings - low average)");
+end
+
+rule "R3c2 - Low grape affinity (only one rating, decent average)"
+    salience 80
+    when
+        $u: User()
+        Rating(user == $u, $grape: wine.grape)
+        not Affinity(user == $u, grape == $grape)
+        $avg: Number(doubleValue >= 6) from accumulate(
+            Rating(user == $u, wine.grape == $grape, $sc: score),
+            average($sc))
+        $count: Long(this <= 1) from accumulate(
+            Rating(user == $u, wine.grape == $grape),
+            count(1))
+    then
+        insert(new Affinity($u, $grape, AffinityLevel.LOW, $avg.doubleValue()));
+        System.out.println("[R3c2] LOW affinity: " + $grape
+                + "  (average " + String.format("%.2f", $avg.doubleValue())
+                + ", " + $count + " ratings - too few)");
 end
 
 
-//style chaining on r1 and r2
+//style chaining on R1 and R2
 rule "R4 - Bold red style"
     salience 70
     when
@@ -102,37 +176,65 @@ rule "R4 - Bold red style"
 end
 
 
-//reccomentation
-rule "R5 - Recommend wine (computed score)"
+// R5 - compute the score (no decision yet, no if). Always inserts a ScoredCandidate.
+rule "R5 - Compute score"
     salience 60
     when
         $req: RecommendationRequest($u: user, $min: budgetMin, $max: budgetMax, $occasion: occasion)
-        $tp: TasteProfile(user == $u, style != null, $style: style)
+        $tp: TasteProfile(user == $u, style != null)
         $w: Wine($grape: grape, price >= $min, price <= $max)
         Affinity(user == $u, grape == $grape, $level: level)
-        not Recommendation(user == $u, wine == $w)
+        not ScoredCandidate(user == $u, wine == $w)
+        Number($stylePts: intValue) from accumulate(
+            StyleScore(wine == $w, user == $u, $sp: points),
+            sum($sp))
+        Number($occPts: intValue) from accumulate(
+            OccasionScore(wine == $w, user == $u, $op: points),
+            sum($op))
     then
-        int styleP    = ScoreCalculator.styleMatch($w, $style);
         int affinityP = ScoreCalculator.affinityPoints($level);
-        int occasionP = ScoreCalculator.occasionPoints($w, $occasion, $max);
         int budgetP   = ScoreCalculator.budgetPoints($w, $min, $max);
-        int total = styleP + affinityP + occasionP + budgetP;
-
-        if (total >= 60) {
-            String why = "style=" + styleP + ", affinity=" + affinityP + " (" + $level + ")"
-                    + ", occasion=" + occasionP + " (" + $occasion + "), budget=" + budgetP;
-            Recommendation rec = new Recommendation($u, $w, total, why);
-            insert(rec);
-            System.out.println("[R5] RECOMMENDATION: " + $w.getName()
-                    + "  | score=" + total + "  | " + why);
-        } else {
-            System.out.println("[R5] skipped " + $w.getName()
-                    + " (score " + total + " < 60)");
-        }
+        ScoredCandidate sc = new ScoredCandidate($u, $w, $stylePts, affinityP,
+                $occPts, budgetP, $level, $occasion);
+        insert(sc);
+        System.out.println("[R5] Scored " + $w.getName()
+                + ": style=" + $stylePts + ", affinity=" + affinityP + " (" + $level + ")"
+                + ", occasion=" + $occPts + ", budget=" + budgetP
+                + " | total=" + sc.getTotal());
 end
 
 
-// region bonus
+// R5b - decide: candidates with total >= 60 become Recommendations. No if needed.
+rule "R5b - Promote qualifying candidate to recommendation"
+    salience 55
+    when
+        $sc: ScoredCandidate($u: user, $w: wine, total >= 60,
+                             $stylePts: stylePoints, $affP: affinityPoints,
+                             $occP: occasionPoints, $budP: budgetPoints,
+                             $level: affinityLevel, $occasion: occasion, $tot: total)
+        not Recommendation(user == $u, wine == $w)
+    then
+        String why = "style=" + $stylePts + " (template), affinity=" + $affP
+                + " (" + $level + "), occasion=" + $occP + " (template, " + $occasion
+                + "), budget=" + $budP;
+        Recommendation rec = new Recommendation($u, $w, $tot, why);
+        insert(rec);
+        System.out.println("[R5b] RECOMMENDATION: " + $w.getName()
+                + "  | score=" + $tot + "  | " + why);
+end
+
+// R5c - log skipped (total < 60) candidates. Optional, just for visibility.
+rule "R5c - Log skipped candidate"
+    salience 55
+    when
+        $sc: ScoredCandidate($w: wine, total < 60, $tot: total)
+    then
+        System.out.println("[R5c] skipped " + $w.getName()
+                + " (score " + $tot + " < 60)");
+end
+
+
+// region bonus (BC)
 rule "R6 - Recognized region bonus"
     salience 50
     when

@@ -38,6 +38,11 @@
             <artifactId>drools-mvel</artifactId>
             <version>${drools.version}</version>
         </dependency>
+        <dependency>
+            <groupId>org.drools</groupId>
+            <artifactId>drools-templates</artifactId>
+            <version>${drools.version}</version>
+        </dependency>
 
         <!-- Logging (avoids the missing SLF4J binder warning) -->
         <dependency>

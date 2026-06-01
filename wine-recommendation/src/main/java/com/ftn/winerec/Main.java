@@ -1,11 +1,16 @@
 package com.ftn.winerec;
 
+import org.drools.template.ObjectDataCompiler;
 import org.kie.api.KieServices;
+import org.kie.api.builder.KieRepository;
+import org.kie.api.io.ResourceType;
 import org.kie.api.runtime.KieContainer;
 import org.kie.api.runtime.KieSession;
 import org.kie.api.runtime.rule.QueryResults;
 import org.kie.api.runtime.rule.QueryResultsRow;
 import org.kie.api.runtime.rule.Variable;
+import org.kie.internal.io.ResourceFactory;
+import org.kie.internal.utils.KieHelper;
 
 import com.ftn.winerec.model.Affinity;
 import com.ftn.winerec.model.User;
@@ -18,15 +23,19 @@ import com.ftn.winerec.model.RecommendationRequest;
 import com.ftn.winerec.model.enums.Body;
 import com.ftn.winerec.model.enums.WineType;
 import com.ftn.winerec.model.enums.Occasion;
+import com.ftn.winerec.template.StyleTemplateRow;
+import com.ftn.winerec.template.OccasionTemplateRow;
+
+import java.io.InputStream;
+import java.util.Arrays;
+import java.util.List;
 
 public class Main {
 
     public static void main(String[] args) {
 
-        //initialize drools
-        KieServices ks = KieServices.Factory.get();
-        KieContainer kc = ks.getKieClasspathContainer();
-        KieSession ksession = kc.newKieSession("wineKSession");
+        // build KieSession by combining static rules with template-generated rules
+        KieSession ksession = buildSession();
 
         //users
         User marko = new User("Marko", 32, "intermediate");
@@ -80,10 +89,12 @@ public class Main {
 
         System.out.println("\n=== SECOND REQUEST (budget up to 30 EUR) ===");
 
-        // delete prev req
+        // delete prev req + its recommendations + previous template-generated scores
         ksession.delete(ksession.getFactHandle(request1));
         for (Object o : new java.util.ArrayList<>(ksession.getObjects())) {
-            if (o instanceof Recommendation) {
+            if (o instanceof Recommendation
+                    || o instanceof com.ftn.winerec.model.StyleScore
+                    || o instanceof com.ftn.winerec.model.OccasionScore) {
                 ksession.delete(ksession.getFactHandle(o));
             }
         }
@@ -103,7 +114,7 @@ public class Main {
         }
         System.out.println("(Profile and affinities are unchanged; only the set of wines within budget changes)");
 
-        // 11) Direct call of the RECURSIVE QUERY (backward chaining)
+        // direct call of the recursive query (backward chaining)
         System.out.println("\n=== RECURSIVE QUERY: belongsToRegion ===");
 
         boolean pomerolOldWorld =
@@ -119,5 +130,48 @@ public class Main {
         }
 
         ksession.dispose();
+    }
+
+    // builds a KieSession with: static rules.drl + 2 sets of template-generated rules.
+    // template 1: style-template.drt - generates one rule per Style
+    // template 2: occasion-template.drt - generates one rule per Occasion
+    private static KieSession buildSession() {
+        KieHelper helper = new KieHelper();
+
+        // static rules
+        helper.addResource(
+            ResourceFactory.newClassPathResource("rules/rules.drl", "UTF-8"),
+            ResourceType.DRL);
+
+        List<StyleTemplateRow> styleRows = Arrays.asList(
+            new StyleTemplateRow("BOLD_RED",        "RED",   "FULL",   7, 35),
+            new StyleTemplateRow("ELEGANT_RED",     "RED",   "MEDIUM", 0, 30),
+            new StyleTemplateRow("FRESH_WHITE",     "WHITE", "LIGHT",  0, 32),
+            new StyleTemplateRow("AROMATIC_WHITE",  "WHITE", "MEDIUM", 0, 30),
+            new StyleTemplateRow("RICH_WHITE",      "WHITE", "FULL",   0, 30),
+            new StyleTemplateRow("SWEET_DESSERT",   "WHITE", "MEDIUM", 0, 28)
+        );
+        InputStream styleTemplate =
+                Main.class.getResourceAsStream("/templates/style-template.drt");
+        String styleDrl = new ObjectDataCompiler().compile(styleRows, styleTemplate);
+        System.out.println("=== Generated DRL from style-template.drt ===");
+        System.out.println(styleDrl);
+        helper.addContent(styleDrl, ResourceType.DRL);
+
+        List<OccasionTemplateRow> occasionRows = Arrays.asList(
+            new OccasionTemplateRow("GIFT",            "RED",       99.0, 0, 0.70, 20),
+            new OccasionTemplateRow("DINNER_FOR_TWO",  "RED",       13.5, 0, 0.30, 20),
+            new OccasionTemplateRow("CELEBRATION",     "SPARKLING", 99.0, 0, 0.00, 20),
+            new OccasionTemplateRow("CASUAL",          "RED",       99.0, 0, 0.00, 18),
+            new OccasionTemplateRow("INVESTMENT",      "RED",       99.0, 7, 0.70, 20)
+        );
+        InputStream occasionTemplate =
+                Main.class.getResourceAsStream("/templates/occasion-template.drt");
+        String occasionDrl = new ObjectDataCompiler().compile(occasionRows, occasionTemplate);
+        System.out.println("=== Generated DRL from occasion-template.drt ===");
+        System.out.println(occasionDrl);
+        helper.addContent(occasionDrl, ResourceType.DRL);
+
+        return helper.build().newKieSession();
     }
 }
