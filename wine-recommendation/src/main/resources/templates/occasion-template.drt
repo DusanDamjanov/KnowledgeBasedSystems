@@ -3,33 +3,67 @@ occasionName
 requiredWineType
 maxAlcohol
 minTannins
-minPriceRatio
+maxTannins
+minBudgetRatio
+maxBudgetRatio
 points
+description
 
 package rules;
 
 import com.ftn.winerec.model.Wine;
-import com.ftn.winerec.model.User;
-import com.ftn.winerec.model.OccasionScore;
 import com.ftn.winerec.model.RecommendationRequest;
+import com.ftn.winerec.model.ScoreComponent;
+
 import com.ftn.winerec.model.enums.Occasion;
+import com.ftn.winerec.model.enums.ScoreComponentType;
 import com.ftn.winerec.model.enums.WineType;
 
 template "occasion-score"
 
-rule "Occasion score - @{occasionName}"
-salience 65
+rule "TEMPLATE OCCASION - @{occasionName} - @{requiredWineType}"
+salience 52
 when
-    $req: RecommendationRequest($u: user, $max: budgetMax,
-                                occasion == Occasion.@{occasionName})
-    $w: Wine(wineType == WineType.@{requiredWineType},
-             alcohol <= @{maxAlcohol},
-             tannins >= @{minTannins},
-             price >= ($max * @{minPriceRatio}))
-    not OccasionScore(wine == $w, user == $u)
+    $req: RecommendationRequest(
+        $u: user,
+        $min: budgetMin,
+        $max: budgetMax,
+        occasion == Occasion.@{occasionName}
+    )
+
+    eval($max > $min)
+
+    $w: Wine(
+        wineType == WineType.@{requiredWineType},
+        alcoholPercentage <= @{maxAlcohol},
+        tannins >= @{minTannins},
+        tannins <= @{maxTannins},
+        price >= $min,
+        price <= $max
+    )
+
+    eval((($w.getPrice() - $min) / ($max - $min)) >= @{minBudgetRatio}
+            && (($w.getPrice() - $min) / ($max - $min)) <= @{maxBudgetRatio})
+
+    not ScoreComponent(
+        request == $req,
+        user == $u,
+        wine == $w,
+        producedByRule == "TEMPLATE-OCCASION-@{occasionName}-@{requiredWineType}"
+    )
 then
-    insert(new OccasionScore($w, $u, @{points}));
-    System.out.println("[TEMPLATE-Occasion] @{occasionName} -> " + $w.getName() + ": @{points} pts");
+    insert(new ScoreComponent(
+            $req,
+            $u,
+            $w,
+            ScoreComponentType.OCCASION_MATCH,
+            @{points},
+            "@{description}",
+            "TEMPLATE-OCCASION-@{occasionName}-@{requiredWineType}"
+    ));
+
+    System.out.println("[TEMPLATE-OCCASION] @{occasionName} / @{requiredWineType} -> "
+            + $w.getName() + " +@{points}");
 end
 
 end template

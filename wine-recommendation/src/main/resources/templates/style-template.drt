@@ -1,35 +1,80 @@
 template header
 styleName
-matchingType
+grape
+matchingWineType
 matchingBody
+bodyWeight
+minAcidity
+maxAcidity
+acidityWeight
 minTannins
-points
+maxTannins
+tanninWeight
+minSugar
+maxSugar
+sweetnessWeight
 
 package rules;
 
 import com.ftn.winerec.model.Wine;
-import com.ftn.winerec.model.User;
-import com.ftn.winerec.model.TasteProfile;
-import com.ftn.winerec.model.StyleScore;
+import com.ftn.winerec.model.UserStyleProfile;
 import com.ftn.winerec.model.RecommendationRequest;
-import com.ftn.winerec.model.enums.Style;
+import com.ftn.winerec.model.ScoreComponent;
+
+import com.ftn.winerec.model.enums.BodyPreference;
+import com.ftn.winerec.model.enums.ScoreComponentType;
+import com.ftn.winerec.model.enums.StyleCategory;
 import com.ftn.winerec.model.enums.WineType;
-import com.ftn.winerec.model.enums.Body;
 
-template "style-score"
+template "style-compatibility-score"
 
-rule "Style score - @{styleName}"
-salience 65
+rule "TEMPLATE STYLE - @{styleName} - @{grape}"
+salience 62
 when
-    $req: RecommendationRequest($u: user)
-    $tp: TasteProfile(user == $u, style == Style.@{styleName})
-    $w: Wine(wineType == WineType.@{matchingType},
-             body == Body.@{matchingBody},
-             tannins >= @{minTannins})
-    not StyleScore(wine == $w, user == $u)
+    $req: RecommendationRequest($u: user, $min: budgetMin, $max: budgetMax)
+
+    UserStyleProfile(user == $u, style == StyleCategory.@{styleName})
+
+    $w: Wine(
+        grape == "@{grape}",
+        wineType == WineType.@{matchingWineType},
+        body == BodyPreference.@{matchingBody},
+        acidity >= @{minAcidity},
+        acidity <= @{maxAcidity},
+        tannins >= @{minTannins},
+        tannins <= @{maxTannins},
+        residualSugar >= @{minSugar},
+        residualSugar <= @{maxSugar},
+        price >= $min,
+        price <= $max
+    )
+
+    not ScoreComponent(
+        request == $req,
+        user == $u,
+        wine == $w,
+        producedByRule == "TEMPLATE-STYLE-@{styleName}-@{grape}"
+    )
 then
-    insert(new StyleScore($w, $u, @{points}));
-    System.out.println("[TEMPLATE-Style] @{styleName} -> " + $w.getName() + ": @{points} pts");
+    int points = @{bodyWeight} + @{acidityWeight} + @{tanninWeight} + @{sweetnessWeight};
+
+    insert(new ScoreComponent(
+            $req,
+            $u,
+            $w,
+            ScoreComponentType.STYLE_MATCH,
+            points,
+            "Sorta @{grape} je kroz template ocenjena kao kompatibilna sa stilom @{styleName}. "
+                    + "Body=" + @{bodyWeight}
+                    + ", acidity=" + @{acidityWeight}
+                    + ", tannins=" + @{tanninWeight}
+                    + ", sweetness=" + @{sweetnessWeight}
+                    + ".",
+            "TEMPLATE-STYLE-@{styleName}-@{grape}"
+    ));
+
+    System.out.println("[TEMPLATE-STYLE] @{styleName} / @{grape} -> "
+            + $w.getName() + " +" + points);
 end
 
 end template

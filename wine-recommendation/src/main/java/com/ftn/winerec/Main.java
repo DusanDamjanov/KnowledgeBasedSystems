@@ -23,14 +23,33 @@ import com.ftn.winerec.model.ServingAdvice;
 
 import com.ftn.winerec.model.ExplanationNode;
 import com.ftn.winerec.model.ExplanationRelation;
+import org.kie.api.KieServices;
+import org.kie.api.runtime.KieContainer;
+import com.ftn.winerec.TemplateKieSessionFactory;
 
 public class Main {
 
+    public static void printRuntimeInfo(){
+        System.out.println("========== RUNTIME INFO ==========");
+        System.out.println("Java version: " + System.getProperty("java.version"));
+        System.out.println("Java runtime version: " + System.getProperty("java.runtime.version"));
+        System.out.println("Java VM: " + System.getProperty("java.vm.name"));
+        System.out.println("Java VM version: " + System.getProperty("java.vm.version"));
+        System.out.println("Java vendor: " + System.getProperty("java.vendor"));
+        System.out.println("Java home: " + System.getProperty("java.home"));
+        System.out.println("Java class version: " + System.getProperty("java.class.version"));
+        System.out.println("OS: " + System.getProperty("os.name") + " " + System.getProperty("os.version"));
+        System.out.println("User dir: " + System.getProperty("user.dir"));
+        System.out.println("Runtime version object: " + Runtime.version());
+        System.out.println("==================================");
+    }
+
     public static void main(String[] args) {
-        //initialize drools
-        KieServices ks = KieServices.Factory.get();
-        KieContainer kc = ks.getKieClasspathContainer();
-        KieSession ksession = kc.newKieSession("wineKSession");
+
+//        printRuntimeInfo();
+
+        // initialize drools with ordinary DRL files + template-generated DRL rules
+        KieSession ksession = TemplateKieSessionFactory.createKieSession();
 
         //users
         User marko = new User("Marko", 32, "intermediate");

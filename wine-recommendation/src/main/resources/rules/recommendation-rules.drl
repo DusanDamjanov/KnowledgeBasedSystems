@@ -1,90 +1,15 @@
 package rules
 
-import com.ftn.winerec.model.User;
 import com.ftn.winerec.model.Wine;
 import com.ftn.winerec.model.Affinity;
 import com.ftn.winerec.model.Recommendation;
 import com.ftn.winerec.model.RecommendationRequest;
-import com.ftn.winerec.model.UserStyleProfile;
 import com.ftn.winerec.model.ScoreComponent;
 
 import com.ftn.winerec.model.enums.AffinityLevel;
-import com.ftn.winerec.model.enums.BodyPreference;
-import com.ftn.winerec.model.enums.Occasion;
 import com.ftn.winerec.model.enums.ScoreComponentType;
-import com.ftn.winerec.model.enums.StyleCategory;
-import com.ftn.winerec.model.enums.WineType;
 
 dialect "java"
-
-// =====================================================
-// STYLE MATCH komponente
-// =====================================================
-
-rule "R5-S1 - Bold red style: red wine match"
-    salience 60
-    when
-        $req: RecommendationRequest($u: user, $min: budgetMin, $max: budgetMax)
-        UserStyleProfile(user == $u, style == StyleCategory.BOLD_RED)
-        $w: Wine(price >= $min, price <= $max, wineType == WineType.RED)
-        not ScoreComponent(request == $req, user == $u, wine == $w, producedByRule == "R5-S1")
-    then
-        insert(new ScoreComponent($req, $u, $w, ScoreComponentType.STYLE_MATCH, 12,
-                "Vino je crveno, sto odgovara BOLD_RED stilu.", "R5-S1"));
-        System.out.println("[R5-S1] style component +12 for " + $w.getName());
-end
-
-rule "R5-S2 - Bold red style: full body match"
-    salience 60
-    when
-        $req: RecommendationRequest($u: user, $min: budgetMin, $max: budgetMax)
-        UserStyleProfile(user == $u, style == StyleCategory.BOLD_RED)
-        $w: Wine(price >= $min, price <= $max, body == BodyPreference.FULL)
-        not ScoreComponent(request == $req, user == $u, wine == $w, producedByRule == "R5-S2")
-    then
-        insert(new ScoreComponent($req, $u, $w, ScoreComponentType.STYLE_MATCH, 12,
-                "Vino ima puno telo, sto odgovara snaznom crvenom profilu.", "R5-S2"));
-        System.out.println("[R5-S2] style component +12 for " + $w.getName());
-end
-
-rule "R5-S3 - Bold red style: medium body partial match"
-    salience 60
-    when
-        $req: RecommendationRequest($u: user, $min: budgetMin, $max: budgetMax)
-        UserStyleProfile(user == $u, style == StyleCategory.BOLD_RED)
-        $w: Wine(price >= $min, price <= $max, body == BodyPreference.MEDIUM)
-        not ScoreComponent(request == $req, user == $u, wine == $w, producedByRule == "R5-S3")
-    then
-        insert(new ScoreComponent($req, $u, $w, ScoreComponentType.STYLE_MATCH, 6,
-                "Vino ima srednje telo, sto je delimicno poklapanje sa BOLD_RED stilom.", "R5-S3"));
-        System.out.println("[R5-S3] style component +6 for " + $w.getName());
-end
-
-rule "R5-S4 - Bold red style: high tannins match"
-    salience 60
-    when
-        $req: RecommendationRequest($u: user, $min: budgetMin, $max: budgetMax)
-        UserStyleProfile(user == $u, style == StyleCategory.BOLD_RED)
-        $w: Wine(price >= $min, price <= $max, tannins >= 7)
-        not ScoreComponent(request == $req, user == $u, wine == $w, producedByRule == "R5-S4")
-    then
-        insert(new ScoreComponent($req, $u, $w, ScoreComponentType.STYLE_MATCH, 11,
-                "Vino ima visoke tanine, sto odgovara BOLD_RED stilu.", "R5-S4"));
-        System.out.println("[R5-S4] style component +11 for " + $w.getName());
-end
-
-rule "R5-S5 - Bold red style: medium tannins partial match"
-    salience 60
-    when
-        $req: RecommendationRequest($u: user, $min: budgetMin, $max: budgetMax)
-        UserStyleProfile(user == $u, style == StyleCategory.BOLD_RED)
-        $w: Wine(price >= $min, price <= $max, tannins >= 5, tannins < 7)
-        not ScoreComponent(request == $req, user == $u, wine == $w, producedByRule == "R5-S5")
-    then
-        insert(new ScoreComponent($req, $u, $w, ScoreComponentType.STYLE_MATCH, 6,
-                "Vino ima srednje tanine, sto je delimicno poklapanje sa BOLD_RED stilom.", "R5-S5"));
-        System.out.println("[R5-S5] style component +6 for " + $w.getName());
-end
 
 // =====================================================
 // GRAPE AFFINITY komponente
@@ -100,6 +25,7 @@ rule "R5-A1 - High grape affinity component"
     then
         insert(new ScoreComponent($req, $u, $w, ScoreComponentType.GRAPE_AFFINITY, 25,
                 "Korisnik ima visok afinitet prema sorti " + $grape + ".", "R5-A1"));
+
         System.out.println("[R5-A1] affinity component +25 for " + $w.getName());
 end
 
@@ -113,6 +39,7 @@ rule "R5-A2 - Medium grape affinity component"
     then
         insert(new ScoreComponent($req, $u, $w, ScoreComponentType.GRAPE_AFFINITY, 15,
                 "Korisnik ima srednji afinitet prema sorti " + $grape + ".", "R5-A2"));
+
         System.out.println("[R5-A2] affinity component +15 for " + $w.getName());
 end
 
@@ -126,73 +53,41 @@ rule "R5-A3 - Low grape affinity component"
     then
         insert(new ScoreComponent($req, $u, $w, ScoreComponentType.GRAPE_AFFINITY, 5,
                 "Korisnik ima nizak afinitet prema sorti " + $grape + ".", "R5-A3"));
+
         System.out.println("[R5-A3] affinity component +5 for " + $w.getName());
 end
 
-// =====================================================
-// OCCASION komponente
-// =====================================================
-
-rule "R5-O4 - Dinner lower alcohol component"
-    salience 50
+rule "R5-A4 - Fallback low grape affinity component for unrated grape"
+    salience 54
     when
-        $req: RecommendationRequest($u: user, $min: budgetMin, $max: budgetMax, occasion == Occasion.DINNER_FOR_TWO)
-        $w: Wine(price >= $min, price <= $max, alcoholPercentage <= 13.5)
-        not ScoreComponent(request == $req, user == $u, wine == $w, producedByRule == "R5-O4")
-    then
-        insert(new ScoreComponent($req, $u, $w, ScoreComponentType.OCCASION_MATCH, 10,
-                "Za veceru u dvoje prednost ima vino koje nije previse alkoholno.", "R5-O4"));
-        System.out.println("[R5-O4] occasion component +10 for " + $w.getName());
-end
+        $req: RecommendationRequest($u: user, $min: budgetMin, $max: budgetMax)
 
-rule "R5-O5 - Dinner higher alcohol partial component"
-    salience 50
-    when
-        $req: RecommendationRequest($u: user, $min: budgetMin, $max: budgetMax, occasion == Occasion.DINNER_FOR_TWO)
-        $w: Wine(price >= $min, price <= $max, alcoholPercentage > 13.5)
-        not ScoreComponent(request == $req, user == $u, wine == $w, producedByRule == "R5-O5")
-    then
-        insert(new ScoreComponent($req, $u, $w, ScoreComponentType.OCCASION_MATCH, 5,
-                "Vino je malo snaznije za veceru u dvoje, ali i dalje dobija delimicno poklapanje.", "R5-O5"));
-        System.out.println("[R5-O5] occasion component +5 for " + $w.getName());
-end
+        $w: Wine(
+            $grape: grape,
+            price >= $min,
+            price <= $max
+        )
 
-rule "R5-O6 - Dinner middle budget component"
-    salience 50
-    when
-        $req: RecommendationRequest($u: user, $min: budgetMin, $max: budgetMax, occasion == Occasion.DINNER_FOR_TWO)
-        $w: Wine(price >= $min, price <= $max)
-        eval($w.getPrice() >= 0.3 * $max && $w.getPrice() <= 0.8 * $max)
-        not ScoreComponent(request == $req, user == $u, wine == $w, producedByRule == "R5-O6")
-    then
-        insert(new ScoreComponent($req, $u, $w, ScoreComponentType.OCCASION_MATCH, 10,
-                "Cena je u srednjem delu budzeta, sto odgovara veceri u dvoje.", "R5-O6"));
-        System.out.println("[R5-O6] occasion component +10 for " + $w.getName());
-end
+        not Affinity(user == $u, grape == $grape)
 
-rule "R5-O9 - Casual lower price component"
-    salience 50
-    when
-        $req: RecommendationRequest($u: user, $min: budgetMin, $max: budgetMax, occasion == Occasion.CASUAL)
-        $w: Wine(price >= $min, price <= $max)
-        eval($w.getPrice() <= 0.6 * $max)
-        not ScoreComponent(request == $req, user == $u, wine == $w, producedByRule == "R5-O9")
+        not ScoreComponent(
+            request == $req,
+            user == $u,
+            wine == $w,
+            type == ScoreComponentType.GRAPE_AFFINITY
+        )
     then
-        insert(new ScoreComponent($req, $u, $w, ScoreComponentType.OCCASION_MATCH, 12,
-                "Za lezerno opustanje prednost ima pristupacnije vino.", "R5-O9"));
-        System.out.println("[R5-O9] occasion component +12 for " + $w.getName());
-end
+        insert(new ScoreComponent(
+                $req,
+                $u,
+                $w,
+                ScoreComponentType.GRAPE_AFFINITY,
+                5,
+                "Korisnik nema prethodne ocene za sortu " + $grape + ", pa se dodeljuje nizak podrazumevani afinitet.",
+                "R5-A4"
+        ));
 
-rule "R5-O10 - Casual easy drinking component"
-    salience 50
-    when
-        $req: RecommendationRequest($u: user, $min: budgetMin, $max: budgetMax, occasion == Occasion.CASUAL)
-        $w: Wine(price >= $min, price <= $max, tannins <= 6)
-        not ScoreComponent(request == $req, user == $u, wine == $w, producedByRule == "R5-O10")
-    then
-        insert(new ScoreComponent($req, $u, $w, ScoreComponentType.OCCASION_MATCH, 8,
-                "Nizi/srednji tanini cine vino laksim za lezerno pijenje.", "R5-O10"));
-        System.out.println("[R5-O10] occasion component +8 for " + $w.getName());
+        System.out.println("[R5-A4] fallback low affinity component +5 for " + $w.getName());
 end
 
 // =====================================================
@@ -205,11 +100,13 @@ rule "R5-B1 - Budget sweet spot component"
         $req: RecommendationRequest($u: user, $min: budgetMin, $max: budgetMax)
         eval($max > $min)
         $w: Wine(price >= $min, price <= $max)
-        eval((($w.getPrice() - $min) / ($max - $min)) >= 0.25 && (($w.getPrice() - $min) / ($max - $min)) <= 0.75)
+        eval((($w.getPrice() - $min) / ($max - $min)) >= 0.25
+                && (($w.getPrice() - $min) / ($max - $min)) <= 0.75)
         not ScoreComponent(request == $req, user == $u, wine == $w, producedByRule == "R5-B1")
     then
         insert(new ScoreComponent($req, $u, $w, ScoreComponentType.BUDGET_MATCH, 10,
                 "Cena vina je u optimalnom delu zadatog budzeta.", "R5-B1"));
+
         System.out.println("[R5-B1] budget component +10 for " + $w.getName());
 end
 
@@ -224,6 +121,7 @@ rule "R5-B2 - Budget lower range component"
     then
         insert(new ScoreComponent($req, $u, $w, ScoreComponentType.BUDGET_MATCH, 7,
                 "Cena vina je u donjem delu budzeta.", "R5-B2"));
+
         System.out.println("[R5-B2] budget component +7 for " + $w.getName());
 end
 
@@ -238,6 +136,7 @@ rule "R5-B3 - Budget upper range component"
     then
         insert(new ScoreComponent($req, $u, $w, ScoreComponentType.BUDGET_MATCH, 5,
                 "Cena vina je blizu gornje granice budzeta.", "R5-B3"));
+
         System.out.println("[R5-B3] budget component +5 for " + $w.getName());
 end
 
@@ -255,6 +154,7 @@ rule "R5-R1 - Recognized Old World region component"
     then
         insert(new ScoreComponent($req, $u, $w, ScoreComponentType.REGION_BONUS, 10,
                 "Region vina pripada prepoznatoj hijerarhiji Old World regiona.", "R5-R1"));
+
         System.out.println("[R5-R1] region component +10 for " + $w.getName());
 end
 
@@ -267,6 +167,7 @@ rule "R5-FINAL - Create recommendation from score components"
     when
         $req: RecommendationRequest($u: user, $min: budgetMin, $max: budgetMax)
         $w: Wine(price >= $min, price <= $max)
+
         not Recommendation(user == $u, wine == $w)
 
         ScoreComponent(request == $req, user == $u, wine == $w, type == ScoreComponentType.STYLE_MATCH)
@@ -286,9 +187,11 @@ rule "R5-FINAL - Create recommendation from score components"
         Recommendation rec = new Recommendation($u, $w, finalScore, "");
 
         StringBuilder explanation = new StringBuilder();
+
         for (Object obj : $components) {
             ScoreComponent component = (ScoreComponent) obj;
             rec.addScoreComponent(component);
+
             explanation.append(component.getType())
                     .append("=")
                     .append(component.getPoints())
