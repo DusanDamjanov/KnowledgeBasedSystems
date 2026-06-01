@@ -21,6 +21,9 @@ import com.ftn.winerec.model.enums.Occasion;
 import com.ftn.winerec.model.ScoreComponent;
 import com.ftn.winerec.model.ServingAdvice;
 
+import com.ftn.winerec.model.ExplanationNode;
+import com.ftn.winerec.model.ExplanationRelation;
+
 public class Main {
 
     public static void main(String[] args) {
@@ -91,13 +94,24 @@ public class Main {
             }
         }
 
+        System.out.println("\n=== BACKWARD QUERY: why was Chateau Cantemerle recommended? ===");
+        String cantemerleRootId = "REC:" + marko.getName() + ":" + cantemerle.getName();
+        QueryResults explanationResults =
+                ksession.getQueryResults("explanationChain", cantemerleRootId, Variable.v);
+
+        for (QueryResultsRow row : explanationResults) {
+            ExplanationNode node = (ExplanationNode) row.get("$node");
+            System.out.println("   [" + node.getRuleName() + "] " + node.getConclusion());
+        }
+
 
         System.out.println("\n=== SECOND REQUEST (budget up to 30 EUR) ===");
 
         // delete prev req
         ksession.delete(ksession.getFactHandle(request1));
         for (Object o : new java.util.ArrayList<>(ksession.getObjects())) {
-            if (o instanceof Recommendation || o instanceof ScoreComponent || o instanceof ServingAdvice) {
+            if (o instanceof Recommendation || o instanceof ScoreComponent || o instanceof ServingAdvice || o instanceof ExplanationNode
+                    || o instanceof ExplanationRelation) {
                 ksession.delete(ksession.getFactHandle(o));
             }
         }
@@ -140,6 +154,21 @@ public class Main {
                 ksession.getQueryResults("belongsToRegion", "Pomerol", Variable.v);
         for (QueryResultsRow row : results) {
             System.out.println("   -> " + row.get("$parent"));
+        }
+
+        System.out.println("\n=== BACKWARD QUERY: similar wines to Chateau Cantemerle ===");
+        QueryResults similarResults =
+                ksession.getQueryResults("similarWine", cantemerle, Variable.v);
+
+        java.util.Set<Wine> printedSimilarWines = new java.util.LinkedHashSet<>();
+
+        for (QueryResultsRow row : similarResults) {
+            Wine similar = (Wine) row.get("$similar");
+
+            if (printedSimilarWines.add(similar)) {
+                System.out.println("   -> " + similar.getName()
+                        + " (" + similar.getGrape() + ", " + similar.getRegion() + ")");
+            }
         }
 
         ksession.dispose();

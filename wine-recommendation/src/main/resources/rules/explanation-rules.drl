@@ -1,0 +1,127 @@
+package rules
+
+import com.ftn.winerec.model.Affinity;
+import com.ftn.winerec.model.ExplanationNode;
+import com.ftn.winerec.model.ExplanationRelation;
+import com.ftn.winerec.model.Recommendation;
+import com.ftn.winerec.model.ScoreComponent;
+import com.ftn.winerec.model.TasteProfile;
+import com.ftn.winerec.model.UserStyleProfile;
+
+import com.ftn.winerec.model.enums.ScoreComponentType;
+
+dialect "java"
+
+// =====================================================
+// EXPLANATION FACTS
+// Ova pravila prave graf objašnjenja iz činjenica koje su već nastale forward chainingom.
+// Posle toga se graf čita query-jem explanationChain.
+// =====================================================
+
+rule "E1 - Create root explanation node for recommendation"
+    salience 10
+    when
+        $rec: Recommendation($u: user, $w: wine, $score: score)
+        not ExplanationNode(id == ("REC:" + $u.getName() + ":" + $w.getName()))
+    then
+        String rootId = "REC:" + $u.getName() + ":" + $w.getName();
+        insert(new ExplanationNode(
+                rootId,
+                "R5-FINAL - Create recommendation from score components",
+                "Vino '" + $w.getName() + "' je preporučeno korisniku " + $u.getName()
+                        + " sa ukupnim score-om " + $score + "."
+        ));
+end
+
+rule "E2 - Connect recommendation to score components"
+    salience 9
+    when
+        $rec: Recommendation($u: user, $w: wine)
+        $component: ScoreComponent(user == $u, wine == $w, $rule: producedByRule, $type: type, $points: points, $text: explanation)
+        not ExplanationNode(id == ("COMP:" + $u.getName() + ":" + $w.getName() + ":" + $rule))
+    then
+        String rootId = "REC:" + $u.getName() + ":" + $w.getName();
+        String componentId = "COMP:" + $u.getName() + ":" + $w.getName() + ":" + $rule;
+
+        insert(new ExplanationNode(
+                componentId,
+                $rule,
+                $type + " je dodao " + $points + " poena. " + $text
+        ));
+        insert(new ExplanationRelation(rootId, componentId));
+end
+
+rule "E3 - Explain style component through UserStyleProfile"
+    salience 8
+    when
+        $component: ScoreComponent($u: user, $w: wine, type == ScoreComponentType.STYLE_MATCH, $rule: producedByRule)
+        $styleProfile: UserStyleProfile(user == $u, $style: style, $styleExplanation: explanation)
+        not ExplanationNode(id == ("STYLE:" + $u.getName() + ":" + $style))
+    then
+        String componentId = "COMP:" + $u.getName() + ":" + $w.getName() + ":" + $rule;
+        String styleId = "STYLE:" + $u.getName() + ":" + $style;
+
+        insert(new ExplanationNode(
+                styleId,
+                "P14-P19 - Style inference rules",
+                "Zaključen je korisnikov stil " + $style + ". " + $styleExplanation
+        ));
+        insert(new ExplanationRelation(componentId, styleId));
+end
+
+rule "E4 - Explain style through TasteProfile"
+    salience 7
+    when
+        $styleProfile: UserStyleProfile($u: user, $style: style)
+        $tp: TasteProfile(user == $u, $sweetness: sweetness, $body: body, $tannins: tannins, $acidity: acidity)
+        not ExplanationNode(id == ("TASTE:" + $u.getName()))
+    then
+        String styleId = "STYLE:" + $u.getName() + ":" + $style;
+        String tasteId = "TASTE:" + $u.getName();
+
+        insert(new ExplanationNode(
+                tasteId,
+                "P1-P10 - Taste preference rules",
+                "TasteProfile: sweetness=" + $sweetness
+                        + ", body=" + $body
+                        + ", tannins=" + $tannins
+                        + ", acidity=" + $acidity + "."
+        ));
+        insert(new ExplanationRelation(styleId, tasteId));
+end
+
+rule "E5 - Explain affinity component through Affinity fact"
+    salience 8
+    when
+        $component: ScoreComponent($u: user, $w: wine, type == ScoreComponentType.GRAPE_AFFINITY, $rule: producedByRule)
+        $affinity: Affinity(user == $u, grape == $w.getGrape(), $grape: grape, $level: level, $average: average)
+        not ExplanationNode(id == ("AFFINITY:" + $u.getName() + ":" + $grape))
+    then
+        String componentId = "COMP:" + $u.getName() + ":" + $w.getName() + ":" + $rule;
+        String affinityId = "AFFINITY:" + $u.getName() + ":" + $grape;
+
+        insert(new ExplanationNode(
+                affinityId,
+                "P11-P13 - Grape affinity accumulate rules",
+                "Afinitet prema sorti " + $grape + " je " + $level
+                        + " na osnovu prosečne ocene " + $average + "."
+        ));
+        insert(new ExplanationRelation(componentId, affinityId));
+end
+
+rule "E6 - Explain region bonus component"
+    salience 8
+    when
+        $component: ScoreComponent($u: user, $w: wine, type == ScoreComponentType.REGION_BONUS, $rule: producedByRule)
+        not ExplanationNode(id == ("REGION:" + $w.getRegion()))
+    then
+        String componentId = "COMP:" + $u.getName() + ":" + $w.getName() + ":" + $rule;
+        String regionId = "REGION:" + $w.getRegion();
+
+        insert(new ExplanationNode(
+                regionId,
+                "belongsToRegion recursive query",
+                "Region " + $w.getRegion() + " je potvrđen kroz regionalnu hijerarhiju."
+        ));
+        insert(new ExplanationRelation(componentId, regionId));
+end

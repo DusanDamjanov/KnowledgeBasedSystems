@@ -1,0 +1,14 @@
+package rules
+
+import com.ftn.winerec.model.ExplanationNode;
+import com.ftn.winerec.model.ExplanationRelation;
+
+query explanationChain(String $rootId, ExplanationNode $node)
+    ExplanationNode(id == $rootId, this == $node)
+    or
+    (
+        ExplanationRelation(parentId == $rootId, $childId: childId)
+        and
+        ?explanationChain($childId, $node;)
+    )
+end
