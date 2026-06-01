@@ -176,7 +176,7 @@ rule "R4 - Bold red style"
 end
 
 
-// R5 - compute the score (no decision yet, no if). Always inserts a ScoredCandidate.
+// R5 - compute the score. Always inserts a ScoredCandidate.
 rule "R5 - Compute score"
     salience 60
     when
@@ -204,7 +204,7 @@ rule "R5 - Compute score"
 end
 
 
-// R5b - decide: candidates with total >= 60 become Recommendations. No if needed.
+// R5b - decide: candidates with total >= 60 become Recommendations.
 rule "R5b - Promote qualifying candidate to recommendation"
     salience 55
     when

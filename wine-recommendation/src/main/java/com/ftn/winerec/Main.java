@@ -145,11 +145,11 @@ public class Main {
 
         List<StyleTemplateRow> styleRows = Arrays.asList(
             new StyleTemplateRow("BOLD_RED",        "RED",   "FULL",   7, 35),
-            new StyleTemplateRow("ELEGANT_RED",     "RED",   "MEDIUM", 0, 30),
-            new StyleTemplateRow("FRESH_WHITE",     "WHITE", "LIGHT",  0, 32),
-            new StyleTemplateRow("AROMATIC_WHITE",  "WHITE", "MEDIUM", 0, 30),
-            new StyleTemplateRow("RICH_WHITE",      "WHITE", "FULL",   0, 30),
-            new StyleTemplateRow("SWEET_DESSERT",   "WHITE", "MEDIUM", 0, 28)
+            new StyleTemplateRow("ELEGANT_RED",     "RED",   "MEDIUM", 0, 35),
+            new StyleTemplateRow("FRESH_WHITE",     "WHITE", "LIGHT",  0, 35),
+            new StyleTemplateRow("AROMATIC_WHITE",  "WHITE", "MEDIUM", 0, 35),
+            new StyleTemplateRow("RICH_WHITE",      "WHITE", "FULL",   0, 35),
+            new StyleTemplateRow("SWEET_DESSERT",   "WHITE", "MEDIUM", 0, 35)
         );
         InputStream styleTemplate =
                 Main.class.getResourceAsStream("/templates/style-template.drt");
@@ -162,7 +162,7 @@ public class Main {
             new OccasionTemplateRow("GIFT",            "RED",       99.0, 0, 0.70, 20),
             new OccasionTemplateRow("DINNER_FOR_TWO",  "RED",       13.5, 0, 0.30, 20),
             new OccasionTemplateRow("CELEBRATION",     "SPARKLING", 99.0, 0, 0.00, 20),
-            new OccasionTemplateRow("CASUAL",          "RED",       99.0, 0, 0.00, 18),
+            new OccasionTemplateRow("CASUAL",          "RED",       99.0, 0, 0.00, 20),
             new OccasionTemplateRow("INVESTMENT",      "RED",       99.0, 7, 0.70, 20)
         );
         InputStream occasionTemplate =
