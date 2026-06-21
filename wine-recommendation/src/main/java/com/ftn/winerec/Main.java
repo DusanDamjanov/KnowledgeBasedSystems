@@ -1,5 +1,13 @@
 package com.ftn.winerec;
 
+import com.ftn.winerec.model.Notification;
+import com.ftn.winerec.model.PriceAlert;
+import com.ftn.winerec.model.events.PriceUpdateEvent;
+import org.kie.api.time.SessionPseudoClock;
+
+import java.time.LocalDateTime;
+import java.util.concurrent.TimeUnit;
+
 import org.kie.api.KieServices;
 import org.kie.api.runtime.KieContainer;
 import org.kie.api.runtime.KieSession;
@@ -190,6 +198,61 @@ public class Main {
             }
         }
 
+        runPriceAlertCepDemo(marko, cantemerle);
+
         ksession.dispose();
+    }
+
+    private static void runPriceAlertCepDemo(User marko, Wine cantemerle) {
+        System.out.println("\n=== CEP DEMO: price drop alert ===");
+
+        KieSession cepSession = CepKieSessionFactory.createPriceAlertCepSession();
+        SessionPseudoClock clock = cepSession.getSessionClock();
+
+        LocalDateTime demoStart = LocalDateTime.of(2026, 6, 1, 12, 0);
+
+        cepSession.insert(marko);
+        cepSession.insert(cantemerle);
+
+        // Korisnik je ranije visoko ocenio ovo vino.
+        cepSession.insert(new Rating(marko, cantemerle, 9));
+
+        // Prva cena: 60 EUR.
+        PriceUpdateEvent oldPrice =
+                new PriceUpdateEvent(marko, cantemerle, "WineShop Zemun", 60.0, demoStart);
+
+        cepSession.insert(oldPrice);
+        cepSession.fireAllRules();
+
+        // Simuliramo da su prosla 3 dana.
+        clock.advanceTime(3, TimeUnit.DAYS);
+
+        // Nova cena: 48 EUR. Pad je 20%, sto je preko praga od 15%.
+        PriceUpdateEvent newPrice =
+                new PriceUpdateEvent(marko, cantemerle, "WineShop Zemun", 48.0, demoStart.plusDays(3));
+
+        cepSession.insert(newPrice);
+
+        int fired = cepSession.fireAllRules();
+        System.out.println("--- CEP rules fired: " + fired + " ---");
+
+        System.out.println("\n=== PRICE ALERT FACTS ===");
+        for (Object o : cepSession.getObjects()) {
+            if (o instanceof PriceAlert) {
+                System.out.println("  " + o);
+            }
+        }
+
+        System.out.println("\n=== PRICE ALERT NOTIFICATIONS ===");
+        for (Object o : cepSession.getObjects()) {
+            if (o instanceof Notification) {
+                Notification notification = (Notification) o;
+                System.out.println("  [" + notification.getPriority() + "] "
+                        + notification.getType() + " -> "
+                        + notification.getMessage());
+            }
+        }
+
+        cepSession.dispose();
     }
 }

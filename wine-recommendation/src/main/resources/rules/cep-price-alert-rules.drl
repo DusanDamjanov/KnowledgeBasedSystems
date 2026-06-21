@@ -1,0 +1,83 @@
+package rules
+
+import com.ftn.winerec.model.User;
+import com.ftn.winerec.model.Wine;
+import com.ftn.winerec.model.Rating;
+import com.ftn.winerec.model.Notification;
+import com.ftn.winerec.model.PriceAlert;
+import com.ftn.winerec.model.events.PriceUpdateEvent;
+
+import com.ftn.winerec.model.enums.NotificationType;
+import com.ftn.winerec.model.enums.NotificationPriority;
+
+dialect "java"
+
+declare PriceUpdateEvent
+    @role( event )
+    @expires( 8d )
+end
+
+rule "CEP-PRICE-1 - Price drop alert for highly rated wine"
+    salience 100
+    when
+        $oldEvent : PriceUpdateEvent(
+            $user : user,
+            $wine : wine,
+            $shop : shopName,
+            $oldPrice : price
+        ) over window:time(7d)
+
+        $newEvent : PriceUpdateEvent(
+            user == $user,
+            wine == $wine,
+            shopName == $shop,
+            this after[1ms, 7d] $oldEvent,
+            $newPrice : price
+        )
+
+        Rating(user == $user, wine == $wine, score >= 8)
+
+        eval($oldPrice > 0)
+        eval((($oldPrice - $newPrice) / $oldPrice) >= 0.15)
+
+        not PriceAlert(
+            user == $user,
+            wine == $wine,
+            shopName == $shop,
+            oldPrice == $oldPrice,
+            newPrice == $newPrice
+        )
+    then
+        double dropPercent = (($oldPrice - $newPrice) / $oldPrice) * 100.0;
+
+        PriceAlert alert = new PriceAlert(
+                $user,
+                $wine,
+                $shop,
+                $oldPrice,
+                $newPrice,
+                dropPercent,
+                $newEvent.getOccurredAt()
+        );
+
+        insert(alert);
+
+        String message =
+                "Cena vina " + $wine.getName() +
+                " je pala za " + Math.round(dropPercent) + "% u prodavnici " + $shop +
+                " (" + $oldPrice + " EUR -> " + $newPrice + " EUR). " +
+                "Korisnik je ranije visoko ocenio ovo vino, zato se salje cenovni alarm.";
+
+        insert(new Notification(
+                $user,
+                NotificationType.PRICE_ALERT,
+                message,
+                NotificationPriority.HIGH,
+                $newEvent.getOccurredAt()
+        ));
+
+        System.out.println("[CEP-PRICE-1] Price alert created for "
+                + $wine.getName()
+                + " | " + $oldPrice + " -> " + $newPrice
+                + " EUR | drop=" + Math.round(dropPercent) + "%");
+end
