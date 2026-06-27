@@ -13,6 +13,26 @@ import org.kie.internal.utils.KieHelper;
 
 public class CepKieSessionFactory {
 
+    public static KieSession createProfileCepSession() {
+        KieServices kieServices = KieServices.Factory.get();
+
+        KieHelper kieHelper = new KieHelper();
+        kieHelper.addResource(
+                ResourceFactory.newClassPathResource("rules/cep-profile-rules.drl"),
+                ResourceType.DRL
+        );
+
+        KieBaseConfiguration kieBaseConfiguration = kieServices.newKieBaseConfiguration();
+        kieBaseConfiguration.setOption(EventProcessingOption.STREAM);
+
+        KieBase kieBase = kieHelper.build(kieBaseConfiguration);
+
+        KieSessionConfiguration kieSessionConfiguration = kieServices.newKieSessionConfiguration();
+        kieSessionConfiguration.setOption(ClockTypeOption.get("pseudo"));
+
+        return kieBase.newKieSession(kieSessionConfiguration, null);
+    }
+
     public static KieSession createPriceAlertCepSession() {
         KieServices kieServices = KieServices.Factory.get();
 

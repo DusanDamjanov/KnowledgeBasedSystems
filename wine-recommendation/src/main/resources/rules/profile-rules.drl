@@ -197,6 +197,26 @@ rule "P7 - High tannin preference from positive ratings"
 end
 
 
+rule "P8b - High tannin default when body=FULL"
+    salience 90
+    when
+        $u: User()
+        $tp: TasteProfile(user == $u, tannins == null, body == BodyPreference.FULL)
+    then
+        modify($tp) { setTannins(TanninPreference.HIGH); }
+        System.out.println("[P8b] Body=FULL -> default HIGH tannins for " + $u.getName());
+end
+
+rule "P8c - Low tannin default when body=LIGHT"
+    salience 90
+    when
+        $u: User()
+        $tp: TasteProfile(user == $u, tannins == null, body == BodyPreference.LIGHT)
+    then
+        modify($tp) { setTannins(TanninPreference.LOW); }
+        System.out.println("[P8c] Body=LIGHT -> default LOW tannins for " + $u.getName());
+end
+
 rule "P8 - Medium tannin preference fallback"
     salience 89
     when
@@ -234,6 +254,26 @@ rule "P9 - High acidity preference from positive ratings"
         System.out.println("[P9] User " + $u.getName() + " prefers HIGH acidity");
 end
 
+
+rule "P10b - High acidity default when body=LIGHT"
+    salience 88
+    when
+        $u: User()
+        $tp: TasteProfile(user == $u, acidity == null, body == BodyPreference.LIGHT)
+    then
+        modify($tp) { setAcidity(AcidityPreference.HIGH); }
+        System.out.println("[P10b] Body=LIGHT -> default HIGH acidity for " + $u.getName());
+end
+
+rule "P10c - High acidity default when sweetness=SWEET"
+    salience 88
+    when
+        $u: User()
+        $tp: TasteProfile(user == $u, acidity == null, sweetness == SweetnessPreference.SWEET)
+    then
+        modify($tp) { setAcidity(AcidityPreference.HIGH); }
+        System.out.println("[P10c] Sweetness=SWEET -> default HIGH acidity for " + $u.getName());
+end
 
 rule "P10 - Medium acidity preference fallback"
     salience 87
@@ -426,8 +466,6 @@ rule "P18 - Rich white style"
             body == BodyPreference.MEDIUM || body == BodyPreference.FULL,
             acidity == AcidityPreference.MEDIUM
         )
-
-        Affinity(user == $u, grape in ("Chardonnay", "Viognier"), level != AffinityLevel.LOW)
 
         not UserStyleProfile(user == $u, style == StyleCategory.RICH_WHITE)
     then

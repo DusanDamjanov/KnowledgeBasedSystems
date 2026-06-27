@@ -1,0 +1,62 @@
+template header
+grape
+minYearsToOpen
+optimalFrom
+optimalTo
+upperLimit
+
+package rules;
+
+import com.ftn.winerec.model.Wine;
+import com.ftn.winerec.model.AgingAdvice;
+
+template "aging-advice"
+
+rule "AGING - @{grape}"
+salience 5
+when
+    $w: Wine(grape == "@{grape}")
+    not AgingAdvice(wine == $w)
+then
+    int currentYear = java.time.Year.now().getValue();
+    int ageYears = currentYear - $w.getVintage();
+    int minYrs  = @{minYearsToOpen};
+    int optFrom = @{optimalFrom};
+    int optTo   = @{optimalTo};
+    int upper   = @{upperLimit};
+    String status;
+    String msg;
+
+    if (ageYears < minYrs) {
+        status = "PREMLADO";
+        msg = "Vino je premlado za konzumaciju. Sacekajte jos " + (minYrs - ageYears)
+            + " god. Optimalni period: " + optFrom + "-" + optTo + " god. starosti.";
+    } else if (optFrom == 0 || (ageYears >= optFrom && ageYears <= optTo)) {
+        if (ageYears <= optTo) {
+            status = "OPTIMALNO";
+            msg = "Idealno za konzumaciju (" + ageYears + " god. staro). "
+                + "Cuvajte jos do " + optTo + " god. starosti.";
+        } else {
+            status = "PROSLO_OPTIMALNO";
+            msg = "Proslo optimalni period (" + ageYears + "/" + optTo
+                + " god.). Konzumirajte sto prije (gornja granica: " + upper + " god.).";
+        }
+    } else if (ageYears > optTo && ageYears <= upper) {
+        status = "PROSLO_OPTIMALNO";
+        msg = "Proslo optimalni period (" + ageYears + "/" + optTo
+            + " god.). Konzumirajte sto prije (gornja granica: " + upper + " god.).";
+    } else if (ageYears > upper) {
+        status = "PREKORACENA_GRANICA";
+        msg = "OPREZ: Vjerovatno je prelo gornju granicu starenja ("
+            + ageYears + " od max " + upper + " god.). Vino moze biti osteceno.";
+    } else {
+        status = "PRIBLIZAVA_SE";
+        msg = "Ulazi u optimalni period. Optimum pocinje za " + (optFrom - ageYears)
+            + " god. (trenutno " + ageYears + " god. staro).";
+    }
+
+    insert(new AgingAdvice($w, status, ageYears, optFrom, optTo, upper, msg));
+    System.out.println("[AGING] @{grape} / " + $w.getName() + " -> " + status + " (" + ageYears + " god.)");
+end
+
+end template

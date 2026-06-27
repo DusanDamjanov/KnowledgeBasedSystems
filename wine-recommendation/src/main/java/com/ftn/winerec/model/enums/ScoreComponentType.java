@@ -8,5 +8,6 @@ public enum ScoreComponentType {
     SEASONAL_BONUS,
     REGION_BONUS,
     COLLECTION_BONUS,
-    CEP_BONUS
+    CEP_BONUS,
+    QUESTIONNAIRE_MATCH
 }

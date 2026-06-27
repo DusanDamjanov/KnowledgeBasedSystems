@@ -1,0 +1,1172 @@
+<!DOCTYPE html>
+<html lang="sr">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>Sistem za preporuku vina</title>
+<style>
+:root {
+  --wine: #7b2d42; --wine-light: #a84060; --gold: #c9a84c;
+  --bg: #1a0a10; --card: #2a1020; --card2: #341528;
+  --text: #f0e6ec; --muted: #9e7a89;
+  --green: #4caf50; --orange: #ff9800; --red: #f44336;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { background: var(--bg); color: var(--text); font-family: 'Segoe UI', sans-serif; min-height: 100vh; }
+
+header { background: linear-gradient(135deg,var(--wine),#3d0a1e); padding: 14px 28px; display: flex; align-items: center; justify-content: space-between; border-bottom: 2px solid var(--gold); }
+.header-left { display: flex; align-items: center; gap: 14px; }
+.header-left h1 { font-size: 1.4rem; color: var(--gold); letter-spacing: .5px; }
+.header-sub { color: var(--muted); font-size: .78rem; margin-top: 2px; }
+.header-right { display: flex; align-items: center; gap: 10px; }
+.user-badge { display: flex; align-items: center; gap: 8px; background: rgba(255,255,255,.08); border: 1px solid var(--gold); border-radius: 20px; padding: 5px 14px; font-size: .85rem; }
+.user-badge .uname { color: var(--gold); font-weight: 600; }
+
+.tabs { display: flex; background: var(--card); border-bottom: 1px solid #4a2035; }
+.tab-btn { padding: 11px 24px; background: none; border: none; color: var(--muted); font-size: .9rem; cursor: pointer; border-bottom: 3px solid transparent; transition: all .2s; }
+.tab-btn.active { color: var(--gold); border-bottom-color: var(--gold); }
+.tab-btn:hover:not(.active) { color: var(--text); }
+.tab-content { display: none; padding: 24px 28px; max-width: 1200px; margin: 0 auto; }
+.tab-content.active { display: block; }
+
+.card { background: var(--card); border: 1px solid #4a2035; border-radius: 12px; padding: 20px; margin-bottom: 18px; }
+.card h3 { color: var(--gold); margin-bottom: 14px; font-size: 1rem; font-weight: 600; }
+.form-grid { display: grid; grid-template-columns: repeat(auto-fit,minmax(180px,1fr)); gap: 14px; }
+.field { display: flex; flex-direction: column; gap: 5px; }
+.field label { font-size: .78rem; color: var(--muted); font-weight: 600; text-transform: uppercase; letter-spacing: .4px; }
+.field input, .field select { background: #1a0a10; border: 1px solid #4a2035; color: var(--text); padding: 9px 11px; border-radius: 8px; font-size: .9rem; }
+.field input:focus, .field select:focus { outline: none; border-color: var(--gold); }
+.field input::placeholder { color: var(--muted); }
+
+.btn { padding: 10px 22px; border: none; border-radius: 8px; cursor: pointer; font-size: .9rem; font-weight: 600; transition: all .2s; }
+.btn-primary { background: linear-gradient(135deg,var(--wine),var(--wine-light)); color: white; }
+.btn-primary:hover { opacity: .88; transform: translateY(-1px); }
+.btn-secondary { background: var(--card2); color: var(--gold); border: 1px solid var(--gold); }
+.btn-secondary:hover { background: var(--gold); color: #1a0a10; }
+.btn-ghost { background: none; color: var(--muted); border: 1px solid #4a2035; }
+.btn-ghost:hover { color: var(--text); border-color: var(--muted); }
+.btn-danger { background: var(--red); color: white; border: none; }
+.btn-sm { padding: 5px 12px; font-size: .78rem; }
+
+.modal-backdrop { position: fixed; inset: 0; background: rgba(0,0,0,.7); z-index: 100; display: none; align-items: center; justify-content: center; }
+.modal-backdrop.open { display: flex; }
+.modal { background: var(--card); border: 1px solid var(--gold); border-radius: 14px; padding: 28px; width: 100%; max-width: 400px; position: relative; }
+.modal h2 { color: var(--gold); margin-bottom: 20px; font-size: 1.2rem; }
+.modal-close { position: absolute; top: 14px; right: 18px; background: none; border: none; color: var(--muted); font-size: 1.2rem; cursor: pointer; }
+.modal-close:hover { color: var(--text); }
+.modal .field { margin-bottom: 12px; }
+.modal-tabs { display: flex; margin-bottom: 20px; border: 1px solid #4a2035; border-radius: 8px; overflow: hidden; }
+.modal-tab { flex: 1; padding: 8px; background: none; border: none; color: var(--muted); cursor: pointer; font-size: .88rem; transition: all .2s; }
+.modal-tab.active { background: var(--wine); color: white; }
+.modal-form { display: none; }
+.modal-form.active { display: block; }
+.modal-error { color: var(--red); font-size: .82rem; margin-bottom: 10px; display: none; }
+.modal-error.show { display: block; }
+
+.loader { display: none; text-align: center; padding: 36px; }
+.spinner { width: 36px; height: 36px; border: 3px solid #4a2035; border-top-color: var(--gold); border-radius: 50%; animation: spin .8s linear infinite; margin: 0 auto 10px; }
+@keyframes spin { to { transform: rotate(360deg); } }
+
+.wine-grid { display: grid; grid-template-columns: repeat(auto-fill,minmax(310px,1fr)); gap: 18px; }
+.wine-card { background: var(--card); border: 1px solid #4a2035; border-radius: 14px; overflow: hidden; transition: transform .2s, box-shadow .2s; }
+.wine-card:hover { transform: translateY(-2px); box-shadow: 0 6px 20px rgba(123,45,66,.35); }
+.wc-header { background: linear-gradient(135deg,var(--card2),var(--card)); padding: 18px; display: flex; gap: 14px; align-items: flex-start; }
+.score-ring { flex-shrink: 0; position: relative; width: 60px; height: 60px; }
+.score-ring svg { transform: rotate(-90deg); }
+.ring-bg { fill: none; stroke: #4a2035; stroke-width: 5; }
+.ring-fill { fill: none; stroke: var(--gold); stroke-width: 5; stroke-linecap: round; }
+.score-text { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: .95rem; font-weight: 700; color: var(--gold); }
+.wine-meta h2 { font-size: 1rem; margin-bottom: 3px; }
+.wine-meta .sub { color: var(--muted); font-size: .82rem; }
+.tags { display: flex; gap: 5px; flex-wrap: wrap; margin-top: 7px; }
+.tag { padding: 2px 9px; border-radius: 10px; font-size: .7rem; font-weight: 600; }
+.t-red    { background: #4a1a25; color: #e8909f; }
+.t-white  { background: #2a3a1a; color: #a8d070; }
+.t-spark  { background: #1a2a4a; color: #70a8d0; }
+.t-gold   { background: #4a3a1a; color: var(--gold); }
+.t-purple { background: #2a2040; color: #b090f0; }
+.t-gray   { background: #1a2a2a; color: var(--muted); }
+
+.wc-body { padding: 14px 18px; }
+.expl-text { color: var(--muted); font-size: .82rem; margin-bottom: 10px; }
+.score-bars { margin-bottom: 10px; }
+.bar-row { display: flex; align-items: center; gap: 7px; margin-bottom: 4px; }
+.bar-lbl { width: 100px; color: var(--muted); font-size: .72rem; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.bar-track { flex: 1; background: #1a0a10; border-radius: 3px; height: 5px; }
+.bar-fill { height: 100%; border-radius: 3px; background: linear-gradient(90deg,var(--wine),var(--gold)); }
+.bar-pts { width: 26px; text-align: right; color: var(--gold); font-weight: 600; font-size: .7rem; }
+.serving-box { background: var(--card2); border-radius: 8px; padding: 10px 12px; }
+.srv-row { display: flex; justify-content: space-between; font-size: .8rem; margin-bottom: 3px; }
+.srv-row span:first-child { color: var(--muted); }
+.srv-note { color: var(--muted); font-size: .72rem; margin-top: 5px; }
+
+.acc { border-top: 1px solid #4a2035; }
+.acc-btn { width: 100%; background: none; border: none; color: var(--muted); padding: 9px 18px; text-align: left; cursor: pointer; font-size: .82rem; display: flex; justify-content: space-between; }
+.acc-btn:hover { color: var(--text); background: rgba(255,255,255,.02); }
+.acc-body { display: none; padding: 10px 18px; background: rgba(0,0,0,.2); }
+.acc-body.open { display: block; }
+.exp-node { margin-bottom: 7px; padding: 7px 10px; background: var(--card2); border-radius: 7px; border-left: 3px solid var(--gold); }
+.exp-rule { font-size: .7rem; color: var(--muted); }
+.exp-conc { font-size: .82rem; margin-top: 2px; }
+.sim-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.sim-chip { background: var(--card2); border: 1px solid #4a2035; padding: 4px 10px; border-radius: 16px; font-size: .78rem; }
+
+.alert { padding: 11px 14px; border-radius: 8px; margin-bottom: 9px; font-size: .87rem; }
+.a-LOW    { background: #1a2a1a; border-left: 4px solid var(--green); }
+.a-MEDIUM { background: #2a2a1a; border-left: 4px solid var(--orange); }
+.a-HIGH   { background: #2a1a1a; border-left: 4px solid var(--red); }
+.a-CRITICAL { background: #3a0a0a; border-left: 4px solid #ff0000; animation: pulse 1s infinite alternate; }
+@keyframes pulse { from { border-left-color: #ff0000; } to { border-left-color: #ff6060; } }
+.alert-title { font-weight: 700; margin-bottom: 3px; }
+
+.bottle-grid { display: grid; grid-template-columns: repeat(auto-fill,minmax(270px,1fr)); gap: 12px; margin-bottom: 18px; }
+.bottle-card { background: var(--card2); border: 1px solid #4a2035; border-radius: 10px; padding: 13px; }
+.bottle-name { font-weight: 600; margin-bottom: 7px; }
+.opened-badge { background: var(--green); color: #fff; padding: 1px 7px; border-radius: 10px; font-size: .66rem; font-weight: 700; margin-left: 6px; }
+.bottle-dates { font-size: .78rem; color: var(--muted); margin-bottom: 9px; }
+.bottle-actions { display: flex; gap: 6px; }
+
+.rating-grid { display: grid; grid-template-columns: repeat(auto-fill,minmax(250px,1fr)); gap: 12px; }
+.rating-card { background: var(--card2); border: 1px solid #4a2035; border-radius: 10px; padding: 14px; }
+.rating-card h4 { font-size: .9rem; margin-bottom: 2px; }
+.rating-card .rg { color: var(--muted); font-size: .78rem; margin-bottom: 10px; }
+.stars { display: flex; gap: 3px; margin-bottom: 8px; flex-wrap: wrap; }
+.star { font-size: 3rem; cursor: pointer; color: #4a2035; transition: color .1s; user-select: none; }
+.star.lit { color: var(--gold); }
+.rating-saved { font-size: .78rem; color: var(--green); display: none; margin-top: 4px; }
+
+.cep-log { background: #0a0a0a; border: 1px solid #2a2a2a; border-radius: 8px; padding: 14px; font-family: monospace; font-size: .82rem; max-height: 240px; overflow-y: auto; margin-bottom: 10px; }
+.cl-info  { color: var(--gold); margin-bottom: 5px; }
+.cl-ok    { color: var(--green); margin-bottom: 5px; }
+.cl-alert { color: var(--red); font-weight: 700; margin-bottom: 5px; }
+
+.quest-section { background: linear-gradient(135deg,rgba(123,45,66,.12),rgba(201,168,76,.04)); border: 1px solid #4a2035; border-radius: 12px; padding: 18px; margin-bottom: 18px; }
+.quest-section h3 { color: var(--gold); margin-bottom: 3px; }
+.quest-section p { color: var(--muted); font-size: .82rem; margin-bottom: 14px; }
+.quest-row { display: grid; grid-template-columns: repeat(auto-fit,minmax(210px,1fr)); gap: 14px; }
+.quest-field label.ql { display: block; font-size: .76rem; color: var(--muted); font-weight: 600; text-transform: uppercase; letter-spacing: .4px; margin-bottom: 7px; }
+.qr { display: flex; gap: 5px; flex-wrap: wrap; }
+.qr input[type=radio] { display: none; }
+.qr label { background: var(--card); border: 1px solid #4a2035; padding: 4px 11px; border-radius: 14px; cursor: pointer; font-size: .78rem; transition: all .2s; }
+.qr input[type=radio]:checked + label { background: var(--wine); border-color: var(--wine-light); color: white; }
+
+.empty-state { text-align: center; padding: 40px; color: var(--muted); font-size: .9rem; }
+.catalog-pick-item { background: var(--card2); border: 1px solid #4a2035; border-radius: 8px; padding: 9px 12px; cursor: pointer; transition: all .15s; }
+.catalog-pick-item:hover { border-color: var(--wine-light); background: rgba(168,64,96,.15); }
+.catalog-pick-item.selected { border-color: var(--gold); background: rgba(201,168,76,.1); }
+.profile-header { display: flex; align-items: center; gap: 16px; margin-bottom: 20px; }
+.avatar { width: 56px; height: 56px; border-radius: 50%; background: linear-gradient(135deg,var(--wine),var(--wine-light)); display: flex; align-items: center; justify-content: center; font-size: .85rem; font-weight: 700; color: white; flex-shrink: 0; letter-spacing: 1px; }
+</style>
+</head>
+<body>
+
+<div class="modal-backdrop" id="authModal">
+  <div class="modal">
+    <button class="modal-close" onclick="closeModal()">X</button>
+    <h2>Dobrodosli</h2>
+    <div class="modal-tabs">
+      <button class="modal-tab active" onclick="switchModalTab('login',this)">Prijava</button>
+      <button class="modal-tab" onclick="switchModalTab('register',this)">Registracija</button>
+    </div>
+    <div class="modal-form active" id="mf-login">
+      <div class="modal-error" id="login-err"></div>
+      <div class="field"><label>Korisnicko ime</label><input id="l-user" type="text" placeholder="korisnicko_ime"/></div>
+      <div class="field" style="margin-top:10px"><label>Lozinka</label><input id="l-pass" type="password" placeholder="lozinka"/></div>
+      <button class="btn btn-primary" style="width:100%;margin-top:16px" onclick="doLogin()">Prijavi se</button>
+    </div>
+    <div class="modal-form" id="mf-register">
+      <div class="modal-error" id="reg-err"></div>
+      <div class="field"><label>Korisnicko ime *</label><input id="r-user" type="text" placeholder="korisnicko_ime"/></div>
+      <div class="field" style="margin-top:8px"><label>Lozinka * (min. 4 znaka)</label><input id="r-pass" type="password" placeholder="lozinka"/></div>
+      <div class="field" style="margin-top:8px"><label>Email</label><input id="r-email" type="email" placeholder="email@primer.rs"/></div>
+      <div class="form-grid" style="margin-top:8px">
+        <div class="field"><label>Godine</label><input id="r-age" type="number" value="30" min="18" max="100"/></div>
+        <div class="field"><label>Iskustvo</label>
+          <select id="r-exp">
+            <option value="beginner">Pocetnik</option>
+            <option value="intermediate" selected>Srednji nivo</option>
+            <option value="advanced">Napredni</option>
+          </select>
+        </div>
+      </div>
+      <button class="btn btn-primary" style="width:100%;margin-top:16px" onclick="doRegister()">Registruj se</button>
+    </div>
+  </div>
+</div>
+
+<header>
+  <div class="header-left">
+    <div>
+      <h1>Sistem za preporuku vina</h1>
+      <div class="header-sub">Drools Expert System · Spring Boot · H2</div>
+    </div>
+  </div>
+  <div class="header-right" id="header-right">
+    <button class="btn btn-secondary btn-sm" onclick="openModal()">Prijava / Registracija</button>
+  </div>
+</header>
+
+<div class="tabs">
+  <button class="tab-btn active" onclick="switchTab('preporuka',this)">Preporuka</button>
+  <button class="tab-btn" onclick="switchTab('kolekcija',this)">Kolekcija</button>
+  <button class="tab-btn" onclick="switchTab('ocjene',this)">Ocjene vina</button>
+  <button class="tab-btn" onclick="switchTab('profil',this)">Profil</button>
+  <button class="tab-btn" onclick="switchTab('cep',this)">CEP upozorenja</button>
+  <button class="tab-btn" onclick="switchTab('starenje',this);loadAging()">Starenje vina</button>
+</div>
+
+<!-- PREPORUKA -->
+<div id="tab-preporuka" class="tab-content active">
+  <div class="card">
+    <h3>Korisnicki profil</h3>
+    <div id="guest-notice" style="color:var(--muted);font-size:.82rem;margin-bottom:12px;display:none">
+      Niste prijavljeni — koristi se privremeni profil. <a href="#" onclick="openModal();return false" style="color:var(--gold)">Prijavite se</a> da se sacuvaju ocene i kolekcija.
+    </div>
+    <div class="form-grid" id="guest-form">
+      <div class="field"><label>Ime</label><input id="userName" type="text" value="Gost"/></div>
+      <div class="field"><label>Godine</label><input id="age" type="number" value="30" min="18"/></div>
+      <div class="field"><label>Iskustvo</label>
+        <select id="experience">
+          <option value="beginner">Pocetnik</option>
+          <option value="intermediate" selected>Srednji nivo</option>
+          <option value="advanced">Napredni</option>
+        </select>
+      </div>
+      <div class="field"><label>Prigoda</label>
+        <select id="occasion">
+          <option value="ANY" selected>Bilo koja</option>
+          <option value="CASUAL">Opusteno</option>
+          <option value="DINNER_FOR_TWO">Vecera za dvoje</option>
+          <option value="CELEBRATION">Slavlje</option>
+          <option value="GIFT">Poklon</option>
+          <option value="INVESTMENT">Investicija</option>
+        </select>
+      </div>
+      <div class="field"><label>Min. cena (EUR)</label><input id="budgetMin" type="number" value="0" min="0"/></div>
+      <div class="field"><label>Max. cena (EUR)</label><input id="budgetMax" type="number" value="100" min="0"/></div>
+    </div>
+    <div id="logged-form" style="display:none">
+      <div style="display:flex;gap:16px;align-items:flex-end;flex-wrap:wrap">
+        <div class="field"><label>Prigoda</label>
+          <select id="occasion2">
+            <option value="ANY" selected>Bilo koja</option>
+            <option value="CASUAL">Opusteno</option>
+            <option value="DINNER_FOR_TWO">Vecera za dvoje</option>
+            <option value="CELEBRATION">Slavlje</option>
+            <option value="GIFT">Poklon</option>
+            <option value="INVESTMENT">Investicija</option>
+          </select>
+        </div>
+        <div class="field"><label>Min. cena (EUR)</label><input id="budgetMin2" type="number" value="0" min="0"/></div>
+        <div class="field"><label>Max. cena (EUR)</label><input id="budgetMax2" type="number" value="100" min="0"/></div>
+      </div>
+      <div style="color:var(--muted);font-size:.8rem;margin-top:8px">
+        Iskustvo i ocene se ucitavaju iz vaseg profila.
+        <span id="ratings-count-hint" style="color:var(--gold)"></span>
+      </div>
+    </div>
+  </div>
+
+  <div class="quest-section">
+    <h3>Upitnik o ukusu <span style="color:var(--muted);font-size:.75rem;font-weight:400">(opciono)</span></h3>
+    <p>Izaberite preference — ako ostavite "Automatski", sistem zakljucuje iz ocena vina.</p>
+    <div class="quest-row">
+      <div class="quest-field">
+        <label class="ql">Slatkoca</label>
+        <div class="qr">
+          <input type="radio" name="q-sw" id="sw0" value="" checked><label for="sw0">Automatski</label>
+          <input type="radio" name="q-sw" id="sw1" value="DRY"><label for="sw1">Suvo</label>
+          <input type="radio" name="q-sw" id="sw2" value="SEMI_DRY"><label for="sw2">Polusuvo</label>
+          <input type="radio" name="q-sw" id="sw3" value="SWEET"><label for="sw3">Slatko</label>
+        </div>
+      </div>
+      <div class="quest-field">
+        <label class="ql">Punoća</label>
+        <div class="qr">
+          <input type="radio" name="q-bo" id="bo0" value="" checked><label for="bo0">Automatski</label>
+          <input type="radio" name="q-bo" id="bo1" value="LIGHT"><label for="bo1">Lagano</label>
+          <input type="radio" name="q-bo" id="bo2" value="MEDIUM"><label for="bo2">Srednje</label>
+          <input type="radio" name="q-bo" id="bo3" value="FULL"><label for="bo3">Puno</label>
+        </div>
+      </div>
+      <div class="quest-field">
+        <label class="ql">Tanini</label>
+        <div class="qr">
+          <input type="radio" name="q-ta" id="ta0" value="" checked><label for="ta0">Automatski</label>
+          <input type="radio" name="q-ta" id="ta1" value="LOW"><label for="ta1">Niski</label>
+          <input type="radio" name="q-ta" id="ta2" value="MEDIUM"><label for="ta2">Srednji</label>
+          <input type="radio" name="q-ta" id="ta3" value="HIGH"><label for="ta3">Visoki</label>
+        </div>
+      </div>
+      <div class="quest-field">
+        <label class="ql">Kiselost</label>
+        <div class="qr">
+          <input type="radio" name="q-ac" id="ac0" value="" checked><label for="ac0">Automatski</label>
+          <input type="radio" name="q-ac" id="ac1" value="LOW"><label for="ac1">Niska</label>
+          <input type="radio" name="q-ac" id="ac2" value="MEDIUM"><label for="ac2">Srednja</label>
+          <input type="radio" name="q-ac" id="ac3" value="HIGH"><label for="ac3">Visoka</label>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div style="margin-bottom:22px">
+    <button class="btn btn-primary" onclick="recommend()">Preporuci vina</button>
+  </div>
+
+  <div class="loader" id="loader-rec"><div class="spinner"></div><div style="color:var(--muted)">Drools zakljucuje...</div></div>
+  <div id="results-area"></div>
+</div>
+
+<!-- KOLEKCIJA -->
+<div id="tab-kolekcija" class="tab-content">
+  <div id="col-auth-notice" class="alert a-MEDIUM" style="display:none">
+    <div class="alert-title">Privremeni rezim</div>
+    Niste prijavljeni — kolekcija se cuva samo u ovom pregledacu. <a href="#" onclick="openModal();return false" style="color:var(--gold)">Prijavite se</a> za trajno cuvanje.
+  </div>
+  <div class="card">
+    <h3>Dodaj bocu</h3>
+    <div style="margin-bottom:16px">
+      <div style="color:var(--muted);font-size:.8rem;margin-bottom:8px">Odaberi vino iz kataloga — naziv i optimalni datumi starenja se automatski popunjavaju:</div>
+      <input type="text" id="catalog-search" placeholder="Pretrazi katalog (naziv, sorta, regija)..."
+             oninput="filterCatalogPicker()"
+             style="width:100%;background:#1a0a10;border:1px solid #4a2035;color:var(--text);padding:9px 11px;border-radius:8px;font-size:.88rem;margin-bottom:10px"/>
+      <div id="catalog-picker-list" style="max-height:190px;overflow-y:auto;display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:7px;padding-right:3px"></div>
+      <div id="catalog-selected-info" style="font-size:.78rem;color:var(--gold);min-height:1.1em;margin-top:6px"></div>
+    </div>
+    <hr style="border:none;border-top:1px solid #4a2035;margin-bottom:16px"/>
+    <div class="form-grid">
+      <div class="field"><label>Naziv vina</label><input id="col-name" type="text" placeholder="ili unesi rucno"/></div>
+      <div class="field"><label>Datum kupovine</label><input id="col-purchase" type="date"/></div>
+      <div class="field"><label>Optimalno od</label><input id="col-from" type="date"/></div>
+      <div class="field"><label>Optimalno do</label><input id="col-to" type="date"/></div>
+    </div>
+    <button class="btn btn-secondary" style="margin-top:14px" onclick="addBottle()">Dodaj bocu</button>
+  </div>
+  <div id="bottle-list-container"><div class="empty-state">Kolekcija je prazna.</div></div>
+  <div style="display:flex;gap:10px;margin-bottom:14px">
+    <button class="btn btn-primary" onclick="checkCollection()">Proveri kolekciju</button>
+  </div>
+  <div id="collection-alerts"></div>
+</div>
+
+<!-- OCJENE -->
+<div id="tab-ocjene" class="tab-content">
+  <div id="ratings-auth-notice" class="alert a-MEDIUM" style="display:none">
+    <div class="alert-title">Prijava potrebna</div>
+    Ocenjivanje vina dostupno je samo prijavljenim korisnicima. <a href="#" onclick="openModal();return false" style="color:var(--gold)">Prijavite se</a>
+  </div>
+  <div id="ratings-content" style="display:none">
+    <p style="color:var(--muted);font-size:.85rem;margin-bottom:16px">
+      Ocenite vina iz kataloga (1–10). Drools koristi ove ocene za zakljucivanje o vasim preferencijama.
+    </p>
+    <div class="rating-grid" id="rating-grid"></div>
+  </div>
+</div>
+
+<!-- PROFIL -->
+<div id="tab-profil" class="tab-content">
+  <div id="profil-auth-notice" class="alert a-MEDIUM" style="display:none">
+    <div class="alert-title">Prijava potrebna</div>
+    <a href="#" onclick="openModal();return false" style="color:var(--gold)">Prijavite se</a> da vidite profil.
+  </div>
+  <div id="profil-content" style="display:none">
+    <div class="card">
+      <div class="profile-header">
+        <div class="avatar" id="prof-avatar"></div>
+        <div>
+          <div style="font-size:1.2rem;font-weight:600" id="prof-name"></div>
+          <div style="color:var(--muted);font-size:.85rem" id="prof-email"></div>
+        </div>
+      </div>
+      <div class="form-grid">
+        <div class="field"><label>Godine</label><input id="prof-age" type="number" min="18" max="100"/></div>
+        <div class="field"><label>Iskustvo</label>
+          <select id="prof-exp">
+            <option value="beginner">Pocetnik</option>
+            <option value="intermediate">Srednji nivo</option>
+            <option value="advanced">Napredni</option>
+          </select>
+        </div>
+      </div>
+      <button class="btn btn-primary" style="margin-top:14px" onclick="saveProfile()">Sacuvaj profil</button>
+      <span id="prof-saved" style="color:var(--green);font-size:.82rem;margin-left:10px;display:none">Sacuvano</span>
+    </div>
+    <div class="card">
+      <h3>Statistike</h3>
+      <div id="prof-stats" style="color:var(--muted);font-size:.88rem;line-height:1.8"></div>
+    </div>
+  </div>
+</div>
+
+<!-- CEP -->
+<div id="tab-cep" class="tab-content">
+  <div class="card">
+    <h3>CEP — Simulacija pada cene</h3>
+    <p style="color:var(--muted);font-size:.82rem;margin-bottom:14px">
+      Simulira Drools CEP scenario: pad cene vina za 15% ili vise u roku od 7 dana aktivira upozorenje.
+      Koristi STREAM mod i PseudoClock za vremensko prozorovanje dogadjaja.
+    </p>
+    <div class="form-grid">
+      <div class="field"><label>Vino</label>
+        <select id="cep-wine">
+          <option value="Penfolds Bin 407">Penfolds Bin 407</option>
+          <option value="Beringer Knights">Beringer Knights</option>
+          <option value="Errazuriz Max">Errazuriz Max</option>
+          <option value="Chateau Cantemerle">Chateau Cantemerle</option>
+          <option value="Cloudy Bay SB">Cloudy Bay SB</option>
+        </select>
+      </div>
+      <div class="field"><label>Prodavnica</label><input id="cep-shop" type="text" value="Maxi"/></div>
+      <div class="field"><label>Stara cena (EUR)</label><input id="cep-old" type="number" value="45"/></div>
+      <div class="field"><label>Nova cena (EUR)</label><input id="cep-new" type="number" value="35"/></div>
+    </div>
+    <button class="btn btn-primary" style="margin-top:14px" onclick="simulateCep()">Pokreni simulaciju</button>
+  </div>
+  <div class="loader" id="loader-cep"><div class="spinner"></div><div style="color:var(--muted)">CEP sesija u toku...</div></div>
+  <div id="cep-log-container"></div>
+  <div id="cep-results"></div>
+
+  <div class="card" style="margin-top:18px">
+    <h3>CEP — Simulacija profilnih promjena</h3>
+    <p style="color:var(--muted);font-size:.82rem;margin-bottom:14px">
+      CEP scenario nad RatingEvent dogadjajima s vremenskim prozorima (365d / 540d).
+      Ubacuje sintetske ocjene u Drools STREAM sesiju s PseudoClock-om i pali pravila.
+    </p>
+    <div style="display:flex;gap:10px;flex-wrap:wrap">
+      <button class="btn btn-secondary" onclick="simulateProfileCep('forgotten_variety')">
+        Zaboravljena sorta (540d)
+      </button>
+    </div>
+  </div>
+  <div class="loader" id="loader-profile-cep" style="display:none">
+    <div class="spinner"></div><div style="color:var(--muted)">Profil CEP sesija u toku...</div>
+  </div>
+  <div id="profile-cep-results"></div>
+</div>
+
+<!-- STARENJE -->
+<div id="tab-starenje" class="tab-content">
+  <div class="card">
+    <h3>Savjeti za starenje vina (Aging Template)</h3>
+    <p style="color:var(--muted);font-size:.82rem;margin-bottom:14px">
+      Drools template generise pravila za svaku sortu. Svako vino u katalogu dobija status
+      <strong>PREMLADO / PRIBLIZAVA_SE / OPTIMALNO / PROSLO_OPTIMALNO / PREKORACENA_GRANICA</strong>
+      na osnovu godista i parametara starenja za tu sortu.
+    </p>
+    <div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:14px">
+      <button class="btn btn-primary" onclick="loadAging()">Osvjezi</button>
+      <select id="aging-filter" onchange="renderAgingTable()" style="background:#1a0a10;border:1px solid #4a2035;color:var(--text);padding:8px 11px;border-radius:8px;font-size:.88rem">
+        <option value="">Svi statusi</option>
+        <option value="PREMLADO">Premlado</option>
+        <option value="PRIBLIZAVA_SE">Priblizava se optimumu</option>
+        <option value="OPTIMALNO">Optimalno</option>
+        <option value="PROSLO_OPTIMALNO">Proslo optimalno</option>
+        <option value="PREKORACENA_GRANICA">Prekoracena granica</option>
+      </select>
+    </div>
+    <div class="loader" id="loader-aging"><div class="spinner"></div><div style="color:var(--muted)">Ucitavam aging savjete...</div></div>
+    <div id="aging-table"></div>
+  </div>
+</div>
+
+<script>
+let currentUser = null;
+let localCollection = JSON.parse(localStorage.getItem('wine-col') || '[]');
+let userRatings = {};
+let catalog = [];
+let agingData = [];
+let catalogAging = [];
+
+async function init() {
+  const today = new Date().toISOString().split('T')[0];
+  document.getElementById('col-purchase').value = today;
+  document.getElementById('col-from').value = offsetDate(365);
+  document.getElementById('col-to').value   = offsetDate(5*365);
+  try {
+    const res = await fetch('/api/auth/me');
+    if (res.ok) { currentUser = await res.json(); onLogin(); }
+    else onGuest();
+  } catch { onGuest(); }
+  try {
+    const res = await fetch('/api/catalog');
+    catalog = await res.json();
+  } catch {}
+  try {
+    const res = await fetch('/api/aging/catalog');
+    catalogAging = await res.json();
+    renderCatalogPicker('');
+  } catch {}
+}
+
+function offsetDate(days) {
+  return new Date(Date.now() + days*864e5).toISOString().split('T')[0];
+}
+
+function onLogin() {
+  const initials = currentUser.username.substring(0,2).toUpperCase();
+  document.getElementById('header-right').innerHTML = `
+    <div class="user-badge">
+      <span class="uname">${currentUser.username}</span>
+    </div>
+    <button class="btn btn-ghost btn-sm" onclick="doLogout()">Odjava</button>`;
+  document.getElementById('guest-form').style.display = 'none';
+  document.getElementById('logged-form').style.display = 'block';
+  document.getElementById('guest-notice').style.display = 'none';
+  document.getElementById('col-auth-notice').style.display = 'none';
+  document.getElementById('ratings-auth-notice').style.display = 'none';
+  document.getElementById('ratings-content').style.display = 'block';
+  document.getElementById('profil-auth-notice').style.display = 'none';
+  document.getElementById('profil-content').style.display = 'block';
+  loadProfileUI();
+  loadRatings();
+  loadCollection();
+}
+
+function onGuest() {
+  document.getElementById('header-right').innerHTML =
+    `<button class="btn btn-secondary btn-sm" onclick="openModal()">Prijava / Registracija</button>`;
+  document.getElementById('guest-form').style.display = 'grid';
+  document.getElementById('logged-form').style.display = 'none';
+  document.getElementById('guest-notice').style.display = 'block';
+  document.getElementById('col-auth-notice').style.display = 'block';
+  document.getElementById('ratings-auth-notice').style.display = 'block';
+  document.getElementById('ratings-content').style.display = 'none';
+  document.getElementById('profil-auth-notice').style.display = 'block';
+  document.getElementById('profil-content').style.display = 'none';
+  renderLocalCollection();
+}
+
+function openModal()  { document.getElementById('authModal').classList.add('open'); }
+function closeModal() { document.getElementById('authModal').classList.remove('open'); }
+function switchModalTab(tab, btn) {
+  document.querySelectorAll('.modal-tab').forEach(b => b.classList.remove('active'));
+  document.querySelectorAll('.modal-form').forEach(f => f.classList.remove('active'));
+  btn.classList.add('active');
+  document.getElementById('mf-' + tab).classList.add('active');
+}
+
+async function doLogin() {
+  const username = document.getElementById('l-user').value.trim();
+  const password = document.getElementById('l-pass').value;
+  setModalErr('login-err', '');
+  try {
+    const res = await fetch('/api/auth/login', {
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({username, password})
+    });
+    const data = await res.json();
+    if (!res.ok) { setModalErr('login-err', data.error); return; }
+    currentUser = data;
+    closeModal();
+    onLogin();
+  } catch(e) { setModalErr('login-err', e.message); }
+}
+
+async function doRegister() {
+  const username   = document.getElementById('r-user').value.trim();
+  const password   = document.getElementById('r-pass').value;
+  const email      = document.getElementById('r-email').value.trim();
+  const age        = parseInt(document.getElementById('r-age').value);
+  const experience = document.getElementById('r-exp').value;
+  setModalErr('reg-err', '');
+  try {
+    const res = await fetch('/api/auth/register', {
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({username, password, email, age, experience})
+    });
+    const data = await res.json();
+    if (!res.ok) { setModalErr('reg-err', data.error); return; }
+    currentUser = data;
+    closeModal();
+    onLogin();
+  } catch(e) { setModalErr('reg-err', e.message); }
+}
+
+async function doLogout() {
+  await fetch('/api/auth/logout', {method:'POST'});
+  currentUser = null;
+  userRatings = {};
+  onGuest();
+}
+
+function setModalErr(id, msg) {
+  const el = document.getElementById(id);
+  el.textContent = msg;
+  el.classList.toggle('show', !!msg);
+}
+
+function switchTab(name, btn) {
+  document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active'));
+  document.querySelectorAll('.tab-btn').forEach(el => el.classList.remove('active'));
+  document.getElementById('tab-' + name).classList.add('active');
+  btn.classList.add('active');
+}
+
+async function recommend() {
+  const loggedIn = !!currentUser;
+  const occasion  = document.getElementById(loggedIn ? 'occasion2' : 'occasion').value;
+  const budgetMin = parseFloat(document.getElementById(loggedIn ? 'budgetMin2' : 'budgetMin').value) || 0;
+  const budgetMax = parseFloat(document.getElementById(loggedIn ? 'budgetMax2' : 'budgetMax').value) || 999;
+  const body = {
+    userName:   loggedIn ? currentUser.username : (document.getElementById('userName').value || 'Gost'),
+    age:        loggedIn ? currentUser.age       : (parseInt(document.getElementById('age').value) || 30),
+    experience: loggedIn ? currentUser.experience: document.getElementById('experience').value,
+    occasion, budgetMin, budgetMax,
+    sweetnessPreference: getRadio('q-sw'),
+    bodyPreference:      getRadio('q-bo'),
+    tanninPreference:    getRadio('q-ta'),
+    acidityPreference:   getRadio('q-ac'),
+  };
+  setLoader('loader-rec', true);
+  document.getElementById('results-area').innerHTML = '';
+  try {
+    const res = await fetch('/api/recommend', {
+      method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(body)
+    });
+    renderResults(await res.json());
+  } catch(e) {
+    document.getElementById('results-area').innerHTML =
+      `<div class="alert a-HIGH"><div class="alert-title">Greska</div>${e.message}</div>`;
+  } finally {
+    setLoader('loader-rec', false);
+  }
+}
+
+function getRadio(name) {
+  const el = document.querySelector(`input[name="${name}"]:checked`);
+  return el ? el.value : '';
+}
+
+function renderResults(recs) {
+  const area = document.getElementById('results-area');
+  if (!recs || recs.length === 0) {
+    area.innerHTML = `<div class="empty-state">Nema preporuka za zadate parametre.</div>`;
+    return;
+  }
+  area.innerHTML = `<p style="color:var(--muted);margin-bottom:14px">Pronadjeno ${recs.length} preporuk${recs.length===1?'a':'e'}</p>
+    <div class="wine-grid">${recs.map(wineCard).join('')}</div>`;
+}
+
+function wineCard(r) {
+  const pct  = Math.min(r.score, 100);
+  const circ = 2*Math.PI*27;
+  const off  = circ - (pct/100)*circ;
+  const tc = r.wineType==='WHITE'?'t-white':r.wineType==='SPARKLING'?'t-spark':'t-red';
+  const tl = r.wineType==='WHITE'?'Belo':r.wineType==='SPARKLING'?'Pjenusavo':'Crveno';
+  const bl = r.body==='LIGHT'?'Lagano':r.body==='MEDIUM'?'Srednje':'Puno';
+
+  const bars = (r.scoreComponents||[]).map(c => {
+    const p = Math.min(Math.max((c.points/40)*100,0),100);
+    return `<div class="bar-row">
+      <div class="bar-lbl" title="${c.type}">${ft(c.type)}</div>
+      <div class="bar-track"><div class="bar-fill" style="width:${p}%"></div></div>
+      <div class="bar-pts">+${c.points}</div>
+    </div>`;
+  }).join('');
+
+  const nodes = (r.explanationNodes && r.explanationNodes.length > 0)
+    ? r.explanationNodes.map(n => `<div class="exp-node">
+        <div class="exp-rule">Pravilo: ${n.ruleName||''}</div>
+        <div class="exp-conc">${n.conclusion}</div>
+      </div>`).join('')
+    : '<div style="color:var(--muted);font-size:.8rem">Nema dostupnog objasnjenja.</div>';
+
+  const srv = r.servingAdvice ? `<div class="serving-box">
+    <div class="srv-row"><span>Temperatura</span><span>${r.servingAdvice.temperature}C</span></div>
+    <div class="srv-row"><span>Dekantacija</span><span>${r.servingAdvice.decantingMinutes} min</span></div>
+    <div class="srv-row"><span>Casa</span><span>${r.servingAdvice.glassType}</span></div>
+    ${r.servingAdvice.note?`<div class="srv-note">${r.servingAdvice.note}</div>`:''}
+  </div>` : '';
+
+  return `<div class="wine-card">
+    <div class="wc-header">
+      <div class="score-ring">
+        <svg viewBox="0 0 64 64" width="60" height="60">
+          <circle class="ring-bg" cx="32" cy="32" r="27"/>
+          <circle class="ring-fill" cx="32" cy="32" r="27"
+            stroke-dasharray="${circ.toFixed(1)}" stroke-dashoffset="${off.toFixed(1)}"/>
+        </svg>
+        <div class="score-text">${r.score}</div>
+      </div>
+      <div class="wine-meta">
+        <h2>${r.wineName}</h2>
+        <div class="sub">${r.grape} · ${r.region} · ${r.vintage}</div>
+        <div class="tags">
+          <span class="tag ${tc}">${tl}</span>
+          <span class="tag t-purple">${bl}</span>
+          <span class="tag t-gray">EUR ${r.price.toFixed(0)}</span>
+          ${r.regionBonusApplied?'<span class="tag t-gold">+Region</span>':''}
+        </div>
+      </div>
+    </div>
+    <div class="wc-body">
+      ${r.explanation?`<div class="expl-text">${r.explanation}</div>`:''}
+      <div class="score-bars">${bars}</div>
+      ${srv}
+    </div>
+    <div class="acc">
+      <button class="acc-btn" onclick="toggleAcc(this)">
+        <span>Zasto mi ovo preporucujes?</span><span class="chev">v</span>
+      </button>
+      <div class="acc-body">${nodes}</div>
+    </div>
+    <div class="acc">
+      <button class="acc-btn" onclick="loadSimilar(this,'${esc(r.wineName)}')">
+        <span>Slicna vina</span><span class="chev">v</span>
+      </button>
+      <div class="acc-body"><div style="color:var(--muted);font-size:.8rem">Kliknite za ucitavanje...</div></div>
+    </div>
+  </div>`;
+}
+
+function ft(t) {
+  return {STYLE_MATCH:'Stil',GRAPE_AFFINITY:'Sorta',REGION_BONUS:'Region',
+    OCCASION_MATCH:'Prigoda',VINTAGE_SCORE:'Godiste',BUDGET_FIT:'Budzet',
+    BUDGET_MATCH:'Budzet',SEASONAL_BONUS:'Sezonski',
+    QUESTIONNAIRE_MATCH:'Upitnik'}[t]||t;
+}
+function esc(s) { return s.replace(/\\/g,'\\\\').replace(/'/g,"\\'"); }
+
+function toggleAcc(btn) {
+  const b = btn.nextElementSibling;
+  const o = b.classList.toggle('open');
+  btn.querySelector('.chev').textContent = o ? '^' : 'v';
+}
+
+async function loadSimilar(btn, wineName) {
+  const body = btn.nextElementSibling;
+  if (!body.dataset.loaded) {
+    body.classList.add('open');
+    btn.querySelector('.chev').textContent = '^';
+    body.dataset.loaded = '1';
+    body.innerHTML = '<div style="color:var(--muted);font-size:.8rem">Ucitavam...</div>';
+    try {
+      const res = await fetch('/api/similar', {
+        method:'POST', headers:{'Content-Type':'application/json'},
+        body: JSON.stringify({wineName})
+      });
+      const wines = await res.json();
+      body.innerHTML = wines.length === 0
+        ? '<div style="color:var(--muted);font-size:.8rem">Nema slicnih vina u katalogu.</div>'
+        : `<div class="sim-chips">${wines.map(w =>
+            `<div class="sim-chip">${w.wineName} (EUR ${w.price.toFixed(0)})</div>`
+          ).join('')}</div>`;
+    } catch(e) { body.innerHTML = `<div style="color:var(--red)">${e.message}</div>`; }
+  } else {
+    const o = body.classList.toggle('open');
+    btn.querySelector('.chev').textContent = o ? '^' : 'v';
+  }
+}
+
+async function loadRatings() {
+  try {
+    const res = await fetch('/api/ratings');
+    if (res.ok) {
+      const arr = await res.json();
+      userRatings = {};
+      arr.forEach(r => userRatings[r.wineName] = r.score);
+    }
+  } catch {}
+  renderRatingGrid();
+  updateRatingsHint();
+}
+
+function updateRatingsHint() {
+  const n = Object.keys(userRatings).length;
+  const el = document.getElementById('ratings-count-hint');
+  if (el) el.textContent = n > 0
+    ? `(${n} ocenjenih vina)`
+    : '(jos nema ocena — Drools koristi demo ocene)';
+}
+
+function renderRatingGrid() {
+  const grid = document.getElementById('rating-grid');
+  if (!grid) return;
+  grid.innerHTML = catalog.map(w => {
+    const saved = userRatings[w.name] || 0;
+    const stars = [1,2,3,4,5,6,7,8,9,10].map(i =>
+      `<span class="star${i<=saved?' lit':''}" onclick="rateStar('${esc(w.name)}',${i},this)">${i<=saved?'*':'-'}</span>`
+    ).join('');
+    const tc = w.wineType==='WHITE'?'t-white':w.wineType==='SPARKLING'?'t-spark':'t-red';
+    const tl = w.wineType==='WHITE'?'Belo':w.wineType==='SPARKLING'?'Pjenusavo':'Crveno';
+    return `<div class="rating-card">
+      <h4>${w.name}</h4>
+      <div class="rg">${w.grape} · ${w.region} · <span class="tag ${tc}" style="display:inline">${tl}</span></div>
+      <div class="stars" id="stars-${esc(w.name)}">${stars}</div>
+      <div style="font-size:.78rem;color:var(--muted)">${saved>0?`Ocena: <strong style="color:var(--gold)">${saved}/10</strong>`:'Nije ocenjeno'}</div>
+      <div class="rating-saved" id="save-${esc(w.name)}">Sacuvano</div>
+    </div>`;
+  }).join('');
+}
+
+async function rateStar(wineName, score, el) {
+  if (!currentUser) { openModal(); return; }
+  const container = el.closest('.stars');
+  Array.from(container.children).forEach((s,i) => {
+    s.textContent = i < score ? '*' : '-';
+    s.classList.toggle('lit', i < score);
+  });
+  userRatings[wineName] = score;
+  try {
+    await fetch('/api/ratings', {
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({wineName, score})
+    });
+    const saveEl = document.getElementById('save-' + esc(wineName));
+    if (saveEl) { saveEl.style.display='block'; setTimeout(()=>saveEl.style.display='none', 2000); }
+    updateRatingsHint();
+  } catch {}
+}
+
+async function loadCollection() {
+  if (!currentUser) { renderLocalCollection(); return; }
+  try {
+    const res = await fetch('/api/collection');
+    if (res.ok) renderCloudCollection(await res.json());
+  } catch { renderLocalCollection(); }
+}
+
+async function addBottle() {
+  const name     = document.getElementById('col-name').value.trim();
+  const purchase = document.getElementById('col-purchase').value;
+  const from     = document.getElementById('col-from').value;
+  const to       = document.getElementById('col-to').value;
+  if (!name||!from||!to) { alert('Popunite naziv i datume!'); return; }
+  if (currentUser) {
+    try {
+      await fetch('/api/collection', {
+        method:'POST', headers:{'Content-Type':'application/json'},
+        body: JSON.stringify({wineName:name, purchaseDate:purchase||new Date().toISOString().split('T')[0],
+                              optimalFrom:from, optimalTo:to, opened:false})
+      });
+      loadCollection();
+    } catch(e) { alert(e.message); }
+  } else {
+    localCollection.push({wineName:name, purchaseDate:purchase, optimalFrom:from, optimalTo:to, opened:false});
+    localStorage.setItem('wine-col', JSON.stringify(localCollection));
+    renderLocalCollection();
+  }
+  document.getElementById('col-name').value = '';
+}
+
+function bottleCardHtml(b, actions) {
+  return `<div class="bottle-card">
+    <div class="bottle-name">${b.wineName}${b.opened?'<span class="opened-badge">OTVORENO</span>':''}</div>
+    <div class="bottle-dates">
+      <div>Kupljeno: ${b.purchaseDate||'—'}</div>
+      <div>Optimalno: ${b.optimalFrom} – ${b.optimalTo}</div>
+    </div>
+    <div class="bottle-actions">${actions}</div>
+  </div>`;
+}
+
+function renderLocalCollection() {
+  const c = document.getElementById('bottle-list-container');
+  if (localCollection.length === 0) { c.innerHTML = `<div class="empty-state">Kolekcija je prazna.</div>`; return; }
+  c.innerHTML = `<div class="bottle-grid">${localCollection.map((b,i) => bottleCardHtml(b,
+    `<button class="btn btn-secondary btn-sm" onclick="toggleLocalOpen(${i})">${b.opened?'Zatvori':'Otvoreno'}</button>
+     <button class="btn btn-danger btn-sm" onclick="removeLocal(${i})">Ukloni</button>`
+  )).join('')}</div>`;
+}
+
+function renderCloudCollection(bottles) {
+  const c = document.getElementById('bottle-list-container');
+  if (bottles.length === 0) { c.innerHTML = `<div class="empty-state">Kolekcija je prazna.</div>`; return; }
+  c.innerHTML = `<div class="bottle-grid">${bottles.map(b => bottleCardHtml(b,
+    `<button class="btn btn-secondary btn-sm" onclick="toggleCloudOpen(${b.id})">${b.opened?'Zatvori':'Otvoreno'}</button>
+     <button class="btn btn-danger btn-sm" onclick="removeCloud(${b.id})">Ukloni</button>`
+  )).join('')}</div>`;
+}
+
+function toggleLocalOpen(idx) {
+  localCollection[idx].opened = !localCollection[idx].opened;
+  localStorage.setItem('wine-col', JSON.stringify(localCollection));
+  renderLocalCollection();
+}
+function removeLocal(idx) {
+  localCollection.splice(idx,1);
+  localStorage.setItem('wine-col', JSON.stringify(localCollection));
+  renderLocalCollection();
+}
+async function toggleCloudOpen(id) { await fetch(`/api/collection/${id}/open`,{method:'PUT'}); loadCollection(); }
+async function removeCloud(id) { await fetch(`/api/collection/${id}`,{method:'DELETE'}); loadCollection(); }
+
+async function checkCollection() {
+  try {
+    let res;
+    if (currentUser) {
+      res = await fetch('/api/collection/check', {method:'POST'});
+    } else {
+      if (localCollection.length === 0) { showAlerts([]); return; }
+      res = await fetch('/api/collection/check', {
+        method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(localCollection)
+      });
+    }
+    showAlerts(await res.json());
+  } catch(e) {
+    document.getElementById('collection-alerts').innerHTML =
+      `<div class="alert a-HIGH"><div class="alert-title">Greska</div>${e.message}</div>`;
+  }
+}
+
+function showAlerts(alerts) {
+  const labels = {IN_OPTIMAL:'U optimalnom periodu', DRINK_SOON:'Uskoro za konzumaciju', PAST_OPTIMAL:'Proslo optimalno'};
+  document.getElementById('collection-alerts').innerHTML = alerts.length === 0
+    ? `<div class="alert a-LOW"><div class="alert-title">Sve je u redu</div>Nema hitnih upozorenja.</div>`
+    : alerts.map(a => `<div class="alert a-${a.priority}">
+        <div class="alert-title">${labels[a.alertType]||a.alertType}</div>${a.message}
+      </div>`).join('');
+}
+
+function loadProfileUI() {
+  if (!currentUser) return;
+  const initials = currentUser.username.substring(0,2).toUpperCase();
+  document.getElementById('prof-avatar').textContent = initials;
+  document.getElementById('prof-name').textContent   = currentUser.username;
+  document.getElementById('prof-email').textContent  = currentUser.email || '—';
+  document.getElementById('prof-age').value  = currentUser.age;
+  document.getElementById('prof-exp').value  = currentUser.experience;
+  const rCount = Object.keys(userRatings).length;
+  document.getElementById('prof-stats').innerHTML =
+    `<div>Ocenjenih vina: <strong style="color:var(--gold)">${rCount}</strong></div>
+     <div>Iskustvo: <strong style="color:var(--gold)">${expLabel(currentUser.experience)}</strong></div>`;
+}
+
+function expLabel(e) {
+  return e==='beginner'?'Pocetnik':e==='advanced'?'Napredni':'Srednji nivo';
+}
+
+async function saveProfile() {
+  const age        = parseInt(document.getElementById('prof-age').value);
+  const experience = document.getElementById('prof-exp').value;
+  try {
+    const res = await fetch('/api/auth/profile', {
+      method:'PUT', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({age, experience})
+    });
+    if (res.ok) {
+      currentUser = await res.json();
+      const el = document.getElementById('prof-saved');
+      el.style.display = 'inline';
+      setTimeout(() => el.style.display = 'none', 2000);
+    }
+  } catch {}
+}
+
+async function simulateCep() {
+  const wineName = document.getElementById('cep-wine').value;
+  const shopName = document.getElementById('cep-shop').value || 'Maxi';
+  const oldPrice = parseFloat(document.getElementById('cep-old').value);
+  const newPrice = parseFloat(document.getElementById('cep-new').value);
+  const drop     = Math.round((oldPrice-newPrice)/oldPrice*100);
+
+  document.getElementById('cep-results').innerHTML = '';
+  document.getElementById('cep-log-container').innerHTML = `<div class="cep-log">
+    <div class="cl-info">[t=0d] Drools STREAM sesija pokrenuta (PseudoClock)</div>
+    <div class="cl-info">[t=0d] Insertovano: User(Demo), Wine(${wineName}), Rating(9)</div>
+    <div class="cl-info">[t=0d] PriceUpdateEvent: EUR ${oldPrice} @ ${shopName}</div>
+    <div class="cl-info">[t=0d] fireAllRules() — 1 dogadjaj, nema para za poredjenje</div>
+    <div class="cl-info">[t=3d] clock.advanceTime(3 dana)</div>
+    <div class="cl-info">[t=3d] PriceUpdateEvent: EUR ${newPrice} @ ${shopName}</div>
+    <div class="cl-info">[t=3d] fireAllRules() — provjera vremenskog prozora [0..7d]</div>
+    ${drop >= 15
+      ? `<div class="cl-alert">UPOZORENJE: Pad cene ${drop}% >= 15% u roku od 7 dana!</div>
+         <div class="cl-ok">Notification objekat insertovan u radnu memoriju</div>`
+      : `<div class="cl-ok">Pad cene ${drop}% manji od praga 15% — nema upozorenja</div>`}
+  </div>`;
+
+  setLoader('loader-cep', true);
+  try {
+    const res = await fetch('/api/cep/simulate', {
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({wineName, shopName, oldPrice, newPrice})
+    });
+    const alerts = await res.json();
+    document.getElementById('cep-results').innerHTML = alerts.length > 0
+      ? alerts.map(a => `<div class="alert a-HIGH">
+          <div class="alert-title">CEP upozorenje aktivirano</div>
+          <div style="margin:5px 0">${a.message}</div>
+          <div style="display:flex;gap:14px;font-size:.8rem;color:var(--muted);flex-wrap:wrap;margin-top:6px">
+            <span>Vino: <strong style="color:var(--text)">${a.wineName}</strong></span>
+            <span>Stara cena: <strong>EUR ${a.oldPrice}</strong></span>
+            <span>Nova cena: <strong style="color:var(--green)">EUR ${a.newPrice}</strong></span>
+            <span>Pad: <strong style="color:var(--red)">${a.dropPercent}%</strong></span>
+          </div>
+        </div>`).join('')
+      : `<div class="alert a-LOW"><div class="alert-title">Bez upozorenja</div>Pad cene (${drop}%) ispod praga od 15%.</div>`;
+  } catch(e) {
+    document.getElementById('cep-results').innerHTML =
+      `<div class="alert a-HIGH"><div class="alert-title">Greska</div>${e.message}</div>`;
+  } finally {
+    setLoader('loader-cep', false);
+  }
+}
+
+function setLoader(id, show) { document.getElementById(id).style.display = show ? 'block' : 'none'; }
+
+async function simulateProfileCep(scenario) {
+  const scenarioLabels = {
+    forgotten_variety: 'Zaboravljena sorta (540d prozor)'
+  };
+  document.getElementById('profile-cep-results').innerHTML = '';
+  setLoader('loader-profile-cep', true);
+  try {
+    const res = await fetch('/api/cep/simulate-profile', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ scenario })
+    });
+    const alerts = await res.json();
+    const typeLbl = { HIDDEN_FAVORITE:'Zaboravljena sorta', NO_ALERT:'Bez upozorenja' };
+    const prioColor = { HIGH:'var(--red)', MEDIUM:'var(--orange)', LOW:'var(--green)' };
+    document.getElementById('profile-cep-results').innerHTML =
+      `<p style="color:var(--muted);font-size:.8rem;margin-bottom:10px">Scenario: <strong style="color:var(--gold)">${scenarioLabels[scenario]||scenario}</strong></p>` +
+      alerts.map(a => `<div class="alert a-${a.priority||'LOW'}" style="border-left:3px solid ${prioColor[a.priority]||'var(--muted)'}">
+        <div class="alert-title">${typeLbl[a.type]||a.type}</div>
+        <div style="margin-top:6px">${a.message}</div>
+      </div>`).join('');
+  } catch(e) {
+    document.getElementById('profile-cep-results').innerHTML =
+      `<div class="alert a-HIGH"><div class="alert-title">Greska</div>${e.message}</div>`;
+  } finally {
+    setLoader('loader-profile-cep', false);
+  }
+}
+
+async function loadAging() {
+  setLoader('loader-aging', true);
+  document.getElementById('aging-table').innerHTML = '';
+  try {
+    const res = await fetch('/api/aging');
+    agingData = await res.json();
+    if (currentUser && agingData.length === 0) {
+      document.getElementById('aging-table').innerHTML =
+        `<div class="alert a-LOW"><div class="alert-title">Kolekcija je prazna</div>
+         Dodajte vina u kolekciju da biste vidjeli savjete za starenje.</div>`;
+    } else {
+      renderAgingTable();
+    }
+  } catch(e) {
+    document.getElementById('aging-table').innerHTML =
+      `<div class="alert a-HIGH"><div class="alert-title">Greska</div>${e.message}</div>`;
+  } finally {
+    setLoader('loader-aging', false);
+  }
+}
+
+function renderAgingTable() {
+  const filter = document.getElementById('aging-filter')?.value || '';
+  const data = filter ? agingData.filter(a => a.status === filter) : agingData;
+  if (!data || data.length === 0) {
+    document.getElementById('aging-table').innerHTML =
+      `<div class="empty-state">Nema podataka za odabrani filter.</div>`;
+    return;
+  }
+  const statusColor = {
+    PREMLADO:            '#70a8d0',
+    PRIBLIZAVA_SE:       '#b090f0',
+    OPTIMALNO:           'var(--green)',
+    PROSLO_OPTIMALNO:    'var(--orange)',
+    PREKORACENA_GRANICA: 'var(--red)'
+  };
+  const statusLbl = {
+    PREMLADO:            'Premlado',
+    PRIBLIZAVA_SE:       'Priblizava se',
+    OPTIMALNO:           'Optimalno',
+    PROSLO_OPTIMALNO:    'Proslo optimalno',
+    PREKORACENA_GRANICA: 'Prekoracena granica'
+  };
+  document.getElementById('aging-table').innerHTML =
+    `<div style="overflow-x:auto">
+      <table style="width:100%;border-collapse:collapse;font-size:.85rem">
+        <thead>
+          <tr style="border-bottom:1px solid #4a2035;color:var(--muted);text-align:left">
+            <th style="padding:8px 6px">Vino</th>
+            <th style="padding:8px 6px">Sorta</th>
+            <th style="padding:8px 6px">Godiste</th>
+            <th style="padding:8px 6px">Starost</th>
+            <th style="padding:8px 6px">Optimum</th>
+            <th style="padding:8px 6px">Max</th>
+            <th style="padding:8px 6px">Status</th>
+            <th style="padding:8px 6px">Savjet</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${data.map(a => `<tr style="border-bottom:1px solid #2a1020">
+            <td style="padding:7px 6px;font-weight:600">${a.wineName}</td>
+            <td style="padding:7px 6px;color:var(--muted)">${a.grape}</td>
+            <td style="padding:7px 6px">${a.vintage}</td>
+            <td style="padding:7px 6px">${a.currentAgeYears} god.</td>
+            <td style="padding:7px 6px">${a.optimalFrom}–${a.optimalTo} god.</td>
+            <td style="padding:7px 6px">${a.upperLimit} god.</td>
+            <td style="padding:7px 6px">
+              <span style="color:${statusColor[a.status]||'var(--text)'};font-weight:600;font-size:.78rem">
+                ${statusLbl[a.status]||a.status}
+              </span>
+            </td>
+            <td style="padding:7px 6px;color:var(--muted);font-size:.78rem;max-width:260px">${a.message}</td>
+          </tr>`).join('')}
+        </tbody>
+      </table>
+    </div>`;
+}
+
+function renderCatalogPicker(query) {
+  const q = query.toLowerCase().trim();
+  const matches = catalog.filter(w =>
+    !q || w.name.toLowerCase().includes(q)
+       || w.grape.toLowerCase().includes(q)
+       || w.region.toLowerCase().includes(q)
+  );
+  const tc = t => t==='WHITE'?'t-white':t==='SPARKLING'?'t-spark':'t-red';
+  const tl = t => t==='WHITE'?'Belo':t==='SPARKLING'?'Pjenusavo':'Crveno';
+  const list = document.getElementById('catalog-picker-list');
+  if (!list) return;
+  if (matches.length === 0) {
+    list.innerHTML = '<div style="color:var(--muted);font-size:.82rem;padding:6px">Nema rezultata.</div>';
+    return;
+  }
+  list.innerHTML = matches.map(w =>
+    `<div class="catalog-pick-item" id="cpick-${esc(w.name)}" onclick="selectCatalogWine('${esc(w.name)}')">
+      <div style="font-weight:600;font-size:.85rem;margin-bottom:3px">${w.name}</div>
+      <div style="font-size:.74rem;color:var(--muted)">${w.grape} · ${w.region} · ${w.vintage}</div>
+      <div style="margin-top:5px;display:flex;align-items:center;gap:7px">
+        <span class="tag ${tc(w.wineType)}" style="display:inline;font-size:.68rem">${tl(w.wineType)}</span>
+        <span style="font-size:.75rem;color:var(--gold)">EUR ${w.price}</span>
+      </div>
+    </div>`
+  ).join('');
+}
+
+function filterCatalogPicker() {
+  const q = document.getElementById('catalog-search')?.value || '';
+  renderCatalogPicker(q);
+}
+
+function selectCatalogWine(name) {
+  document.getElementById('col-name').value = name;
+
+  const aging = catalogAging.find(a => a.wineName === name);
+  if (aging) {
+    const todayYear = new Date().getFullYear();
+    const fromYear  = aging.vintage + aging.optimalFrom;
+    const toYear    = aging.vintage + aging.optimalTo;
+    document.getElementById('col-from').value =
+      fromYear <= todayYear ? new Date().toISOString().split('T')[0] : `${fromYear}-01-01`;
+    document.getElementById('col-to').value = `${toYear}-12-31`;
+    document.getElementById('catalog-selected-info').textContent =
+      `Odabrano: ${name} · Optimum: ${fromYear}–${toYear} · Status: ${aging.status}`;
+  } else {
+    document.getElementById('catalog-selected-info').textContent = `Odabrano: ${name}`;
+  }
+
+  document.querySelectorAll('.catalog-pick-item').forEach(el => el.classList.remove('selected'));
+  const item = document.getElementById('cpick-' + esc(name));
+  if (item) { item.classList.add('selected'); item.scrollIntoView({block:'nearest'}); }
+}
+
+document.addEventListener('DOMContentLoaded', init);
+</script>
+</body>
+</html>

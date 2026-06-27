@@ -5,11 +5,50 @@ import com.ftn.winerec.model.Affinity;
 import com.ftn.winerec.model.Recommendation;
 import com.ftn.winerec.model.RecommendationRequest;
 import com.ftn.winerec.model.ScoreComponent;
+import com.ftn.winerec.model.QuestionnairePrefs;
 
 import com.ftn.winerec.model.enums.AffinityLevel;
 import com.ftn.winerec.model.enums.ScoreComponentType;
+import com.ftn.winerec.model.enums.BodyPreference;
+import com.ftn.winerec.model.enums.SweetnessPreference;
+import com.ftn.winerec.model.enums.TanninPreference;
+import com.ftn.winerec.model.enums.AcidityPreference;
 
 dialect "java"
+
+import com.ftn.winerec.model.enums.Occasion;
+import com.ftn.winerec.model.enums.WineType;
+
+// =====================================================
+// FALLBACK STYLE_MATCH za SPARKLING i ROSE
+// (ova vina nemaju style profil, ali su prikladna za određene prilike)
+// =====================================================
+
+rule "R5-S1 - Fallback style match for SPARKLING wines in CELEBRATION"
+    salience 61
+    when
+        $req: RecommendationRequest($u: user, occasion == Occasion.CELEBRATION, $min: budgetMin, $max: budgetMax)
+        $w: Wine(wineType == WineType.SPARKLING, price >= $min, price <= $max)
+        not ScoreComponent(request == $req, user == $u, wine == $w, type == ScoreComponentType.STYLE_MATCH)
+    then
+        insert(new ScoreComponent($req, $u, $w, ScoreComponentType.STYLE_MATCH, 20,
+                "Pjenušavo vino je prikladan izbor za proslavu.", "R5-S1"));
+        System.out.println("[R5-S1] SPARKLING style match for " + $w.getName());
+end
+
+rule "R5-S2 - Fallback style match for ROSE wines in CASUAL or DINNER_FOR_TWO"
+    salience 61
+    when
+        $req: RecommendationRequest($u: user,
+            occasion == Occasion.CASUAL || occasion == Occasion.DINNER_FOR_TWO,
+            $min: budgetMin, $max: budgetMax)
+        $w: Wine(wineType == WineType.ROSE, price >= $min, price <= $max)
+        not ScoreComponent(request == $req, user == $u, wine == $w, type == ScoreComponentType.STYLE_MATCH)
+    then
+        insert(new ScoreComponent($req, $u, $w, ScoreComponentType.STYLE_MATCH, 30,
+                "Roze vino je osvježavajući i elegantan izbor za ovu priliku.", "R5-S2"));
+        System.out.println("[R5-S2] ROSE style match for " + $w.getName());
+end
 
 // =====================================================
 // GRAPE AFFINITY komponente
@@ -141,6 +180,178 @@ rule "R5-B3 - Budget upper range component"
 end
 
 // =====================================================
+// UPITNIK — direktno bodovanje po eksplicitnim preferencijama
+// =====================================================
+
+rule "R5-Q1 - Questionnaire: body match"
+    salience 58
+    when
+        $req: RecommendationRequest($u: user, $min: budgetMin, $max: budgetMax)
+        QuestionnairePrefs(user == $u, $body: bodyPref, bodyPref != null)
+        $w: Wine(body == $body, price >= $min, price <= $max)
+        not ScoreComponent(request == $req, user == $u, wine == $w, producedByRule == "R5-Q1")
+    then
+        insert(new ScoreComponent($req, $u, $w, ScoreComponentType.QUESTIONNAIRE_MATCH, 20,
+                "Punoća vina (" + $body + ") odgovara preferenci upitnika.", "R5-Q1"));
+end
+
+rule "R5-Q2 - Questionnaire: DRY sweetness"
+    salience 58
+    when
+        $req: RecommendationRequest($u: user, $min: budgetMin, $max: budgetMax)
+        QuestionnairePrefs(user == $u, sweetnessPref == SweetnessPreference.DRY)
+        $w: Wine(residualSugar < 10, price >= $min, price <= $max)
+        not ScoreComponent(request == $req, user == $u, wine == $w, producedByRule == "R5-Q2")
+    then
+        insert(new ScoreComponent($req, $u, $w, ScoreComponentType.QUESTIONNAIRE_MATCH, 15,
+                "Suho vino odgovara preferenci upitnika.", "R5-Q2"));
+end
+
+rule "R5-Q3 - Questionnaire: SEMI_DRY sweetness"
+    salience 58
+    when
+        $req: RecommendationRequest($u: user, $min: budgetMin, $max: budgetMax)
+        QuestionnairePrefs(user == $u, sweetnessPref == SweetnessPreference.SEMI_DRY)
+        $w: Wine(residualSugar >= 10, residualSugar <= 30, price >= $min, price <= $max)
+        not ScoreComponent(request == $req, user == $u, wine == $w, producedByRule == "R5-Q3")
+    then
+        insert(new ScoreComponent($req, $u, $w, ScoreComponentType.QUESTIONNAIRE_MATCH, 15,
+                "Polusuho vino odgovara preferenci upitnika.", "R5-Q3"));
+end
+
+rule "R5-Q4 - Questionnaire: SWEET sweetness"
+    salience 58
+    when
+        $req: RecommendationRequest($u: user, $min: budgetMin, $max: budgetMax)
+        QuestionnairePrefs(user == $u, sweetnessPref == SweetnessPreference.SWEET)
+        $w: Wine(residualSugar > 30, price >= $min, price <= $max)
+        not ScoreComponent(request == $req, user == $u, wine == $w, producedByRule == "R5-Q4")
+    then
+        insert(new ScoreComponent($req, $u, $w, ScoreComponentType.QUESTIONNAIRE_MATCH, 15,
+                "Slatko vino odgovara preferenci upitnika.", "R5-Q4"));
+end
+
+rule "R5-Q5 - Questionnaire: HIGH tannins"
+    salience 58
+    when
+        $req: RecommendationRequest($u: user, $min: budgetMin, $max: budgetMax)
+        QuestionnairePrefs(user == $u, tanninPref == TanninPreference.HIGH)
+        $w: Wine(tannins >= 7, price >= $min, price <= $max)
+        not ScoreComponent(request == $req, user == $u, wine == $w, producedByRule == "R5-Q5")
+    then
+        insert(new ScoreComponent($req, $u, $w, ScoreComponentType.QUESTIONNAIRE_MATCH, 12,
+                "Visoki tanini odgovaraju preferenci upitnika.", "R5-Q5"));
+end
+
+rule "R5-Q6 - Questionnaire: MEDIUM tannins"
+    salience 58
+    when
+        $req: RecommendationRequest($u: user, $min: budgetMin, $max: budgetMax)
+        QuestionnairePrefs(user == $u, tanninPref == TanninPreference.MEDIUM)
+        $w: Wine(tannins >= 4, tannins <= 6, price >= $min, price <= $max)
+        not ScoreComponent(request == $req, user == $u, wine == $w, producedByRule == "R5-Q6")
+    then
+        insert(new ScoreComponent($req, $u, $w, ScoreComponentType.QUESTIONNAIRE_MATCH, 12,
+                "Srednji tanini odgovaraju preferenci upitnika.", "R5-Q6"));
+end
+
+rule "R5-Q7 - Questionnaire: LOW tannins"
+    salience 58
+    when
+        $req: RecommendationRequest($u: user, $min: budgetMin, $max: budgetMax)
+        QuestionnairePrefs(user == $u, tanninPref == TanninPreference.LOW)
+        $w: Wine(tannins < 4, price >= $min, price <= $max)
+        not ScoreComponent(request == $req, user == $u, wine == $w, producedByRule == "R5-Q7")
+    then
+        insert(new ScoreComponent($req, $u, $w, ScoreComponentType.QUESTIONNAIRE_MATCH, 12,
+                "Niski tanini odgovaraju preferenci upitnika.", "R5-Q7"));
+end
+
+rule "R5-Q8 - Questionnaire: HIGH acidity"
+    salience 58
+    when
+        $req: RecommendationRequest($u: user, $min: budgetMin, $max: budgetMax)
+        QuestionnairePrefs(user == $u, acidityPref == AcidityPreference.HIGH)
+        $w: Wine(acidity >= 6.5, price >= $min, price <= $max)
+        not ScoreComponent(request == $req, user == $u, wine == $w, producedByRule == "R5-Q8")
+    then
+        insert(new ScoreComponent($req, $u, $w, ScoreComponentType.QUESTIONNAIRE_MATCH, 10,
+                "Visoka kiselost odgovara preferenci upitnika.", "R5-Q8"));
+end
+
+rule "R5-Q9 - Questionnaire: MEDIUM acidity"
+    salience 58
+    when
+        $req: RecommendationRequest($u: user, $min: budgetMin, $max: budgetMax)
+        QuestionnairePrefs(user == $u, acidityPref == AcidityPreference.MEDIUM)
+        $w: Wine(acidity >= 4.0, acidity < 6.5, price >= $min, price <= $max)
+        not ScoreComponent(request == $req, user == $u, wine == $w, producedByRule == "R5-Q9")
+    then
+        insert(new ScoreComponent($req, $u, $w, ScoreComponentType.QUESTIONNAIRE_MATCH, 10,
+                "Srednja kiselost odgovara preferenci upitnika.", "R5-Q9"));
+end
+
+rule "R5-Q10 - Questionnaire: LOW acidity"
+    salience 58
+    when
+        $req: RecommendationRequest($u: user, $min: budgetMin, $max: budgetMax)
+        QuestionnairePrefs(user == $u, acidityPref == AcidityPreference.LOW)
+        $w: Wine(acidity < 4.0, price >= $min, price <= $max)
+        not ScoreComponent(request == $req, user == $u, wine == $w, producedByRule == "R5-Q10")
+    then
+        insert(new ScoreComponent($req, $u, $w, ScoreComponentType.QUESTIONNAIRE_MATCH, 10,
+                "Niska kiselost odgovara preferenci upitnika.", "R5-Q10"));
+end
+
+// =====================================================
+// SEASONAL BONUS (+5 poena)
+// Lagana vina ljeti / puna tijela zimi
+// =====================================================
+
+rule "R5-SEA1 - Seasonal bonus: light wine in summer"
+    salience 50
+    when
+        $req: RecommendationRequest($u: user, $min: budgetMin, $max: budgetMax)
+        $w: Wine(alcoholPercentage < 12.5, price >= $min, price <= $max)
+        eval(java.time.LocalDate.now().getMonthValue() >= 6
+             && java.time.LocalDate.now().getMonthValue() <= 8)
+        not ScoreComponent(request == $req, user == $u, wine == $w, producedByRule == "R5-SEA1")
+    then
+        insert(new ScoreComponent($req, $u, $w, ScoreComponentType.SEASONAL_BONUS, 5,
+                "Lagano vino s niskim alkoholom idealno je za ljetni period.", "R5-SEA1"));
+        System.out.println("[R5-SEA1] Ljetni sezonski bonus +5 za " + $w.getName());
+end
+
+rule "R5-SEA2 - Seasonal bonus: full-body wine in winter"
+    salience 50
+    when
+        $req: RecommendationRequest($u: user, $min: budgetMin, $max: budgetMax)
+        $w: Wine(alcoholPercentage > 13.5, price >= $min, price <= $max)
+        eval(java.time.LocalDate.now().getMonthValue() == 12
+             || java.time.LocalDate.now().getMonthValue() <= 2)
+        not ScoreComponent(request == $req, user == $u, wine == $w, producedByRule == "R5-SEA2")
+    then
+        insert(new ScoreComponent($req, $u, $w, ScoreComponentType.SEASONAL_BONUS, 5,
+                "Vino punog tijela s visokim alkoholom idealno je za zimski period.", "R5-SEA2"));
+        System.out.println("[R5-SEA2] Zimski sezonski bonus +5 za " + $w.getName());
+end
+
+// =====================================================
+// OCCASION ANY — opci bonus kada prigoda nije specificirana
+// =====================================================
+
+rule "R5-OCC-ANY - General bonus for any-occasion request"
+    salience 44
+    when
+        $req: RecommendationRequest($u: user, occasion == Occasion.ANY, $min: budgetMin, $max: budgetMax)
+        $w: Wine(price >= $min, price <= $max)
+        not ScoreComponent(request == $req, user == $u, wine == $w, producedByRule == "R5-OCC-ANY")
+    then
+        insert(new ScoreComponent($req, $u, $w, ScoreComponentType.OCCASION_MATCH, 15,
+                "Prigoda nije specificirana — vino je prikladno za opcu upotrebu.", "R5-OCC-ANY"));
+end
+
+// =====================================================
 // REGION bonus kao ScoreComponent
 // =====================================================
 
@@ -170,7 +381,8 @@ rule "R5-FINAL - Create recommendation from score components"
 
         not Recommendation(user == $u, wine == $w)
 
-        ScoreComponent(request == $req, user == $u, wine == $w, type == ScoreComponentType.STYLE_MATCH)
+        (ScoreComponent(request == $req, user == $u, wine == $w, type == ScoreComponentType.STYLE_MATCH)
+         or ScoreComponent(request == $req, user == $u, wine == $w, type == ScoreComponentType.QUESTIONNAIRE_MATCH))
         ScoreComponent(request == $req, user == $u, wine == $w, type == ScoreComponentType.GRAPE_AFFINITY)
 
         $total: Number(intValue >= 60) from accumulate(

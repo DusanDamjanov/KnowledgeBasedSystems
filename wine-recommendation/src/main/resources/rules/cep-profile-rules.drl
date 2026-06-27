@@ -1,0 +1,53 @@
+package rules
+
+import com.ftn.winerec.model.User;
+import com.ftn.winerec.model.Notification;
+import com.ftn.winerec.model.events.RatingEvent;
+
+import com.ftn.winerec.model.enums.NotificationType;
+import com.ftn.winerec.model.enums.NotificationPriority;
+
+dialect "java"
+
+declare RatingEvent
+    @role( event )
+    @expires( 550d )
+end
+
+
+// ── CEP-FORGOTTEN-1: Zaboravljena sorta ──────────────────────────────────────────
+//    Prozor: 365d za "nema nedavnih", 540d za "ima starih visokih ocjena"
+//    Aktivacija: sorta ocijenjena 3+ puta sa >=8 u 12-18 mj. unazad, ali 0 u posldnjih 12 mj.
+
+rule "CEP-FORGOTTEN-1 - Forgotten variety reminder"
+    salience 80
+    when
+        $u: User()
+
+        $oldEvent: RatingEvent(user == $u, score >= 8, $grape: wine.grape) over window:time(540d)
+
+        $recentCount: Number(intValue == 0) from accumulate(
+            RatingEvent(user == $u, wine.grape == $grape, score >= 8) over window:time(365d),
+            count(1)
+        )
+
+        $oldCount: Number(intValue >= 3) from accumulate(
+            RatingEvent(user == $u, wine.grape == $grape, score >= 8) over window:time(540d),
+            count(1)
+        )
+
+        not Notification(user == $u, type == NotificationType.HIDDEN_FAVORITE)
+    then
+        insert(new Notification(
+            $u,
+            NotificationType.HIDDEN_FAVORITE,
+            "Niste ocjenjivali sortu '" + $grape + "' vise od godinu dana, " +
+            "a prethodno ste je visoko ocjenjivali (" + $oldCount.intValue() +
+            " ocjena >=8/10 u periodu 12-18 mj. unazad). " +
+            "Cini se da ste zaboravili jedan od svojih omiljenih stilova — " +
+            "provjerite nase preporuke i podsjetite se zasto ste ga voljeli!",
+            NotificationPriority.LOW,
+            java.time.LocalDateTime.now()
+        ));
+        System.out.println("[CEP-FORGOTTEN-1] Zaboravljena sorta: " + $grape + " za " + $u.getName());
+end
