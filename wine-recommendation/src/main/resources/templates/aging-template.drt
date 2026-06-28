@@ -39,15 +39,15 @@ then
         } else {
             status = "PROSLO_OPTIMALNO";
             msg = "Proslo optimalni period (" + ageYears + "/" + optTo
-                + " god.). Konzumirajte sto prije (gornja granica: " + upper + " god.).";
+                + " god.). Konzumirajte sto pre (gornja granica: " + upper + " god.).";
         }
     } else if (ageYears > optTo && ageYears <= upper) {
         status = "PROSLO_OPTIMALNO";
         msg = "Proslo optimalni period (" + ageYears + "/" + optTo
-            + " god.). Konzumirajte sto prije (gornja granica: " + upper + " god.).";
+            + " god.). Konzumirajte sto pre (gornja granica: " + upper + " god.).";
     } else if (ageYears > upper) {
         status = "PREKORACENA_GRANICA";
-        msg = "OPREZ: Vjerovatno je prelo gornju granicu starenja ("
+        msg = "OPREZ: Verovatno je prelo gornju granicu starenja ("
             + ageYears + " od max " + upper + " god.). Vino moze biti osteceno.";
     } else {
         status = "PRIBLIZAVA_SE";

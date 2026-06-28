@@ -10,11 +10,7 @@ import com.ftn.winerec.model.enums.WineType;
 
 dialect "java"
 
-// =====================================================
-// SERVING ADVICE pravila
-// Ova pravila se okidaju TEK nakon sto postoji Recommendation.
-// Recommendation -> ServingAdvice
-// =====================================================
+// serving advice, pali se tek kad ima Recommendation
 
 rule "S1 - Serving advice for sparkling wine"
     salience 25

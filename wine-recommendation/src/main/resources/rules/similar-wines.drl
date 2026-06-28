@@ -4,9 +4,7 @@ import com.ftn.winerec.model.Wine;
 
 dialect "java"
 
-// Direktna sličnost:
-// Dva vina su direktno slična ako su istog tipa i poklapaju se u bar 2 od 3 senzorna atributa:
-// body, acidity, tannins.
+// direktno slicno: isti tip + bar 2 od 3 (body, acidity, tannins)
 query directlySimilarWine(Wine $base, Wine $similar)
     Wine(this == $base,
          $baseType : wineType,
@@ -24,10 +22,7 @@ query directlySimilarWine(Wine $base, Wine $similar)
     )
 end
 
-// Sličnost:
-// 1) direktno slično vino
-// 2) posredno slično vino preko jednog međukoraka
-// Ovo je ograničena rekurzija/dubina 2, da ne eksplodira broj kombinacija.
+// slicno: direktno ili preko jednog koraka, dubina 2 da ne pukne
 query similarWine(Wine $base, Wine $similar)
     ?directlySimilarWine($base, $similar;)
     or

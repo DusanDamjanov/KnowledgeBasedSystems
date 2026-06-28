@@ -17,10 +17,7 @@ import com.ftn.winerec.model.enums.AffinityLevel;
 dialect "java"
 
 
-// =====================================================
-// NIVO 1 — Iz istorije ocena zaključujemo osnovne preference
-// Rating + Wine -> TasteProfile.sweetness/body/tannins/acidity
-// =====================================================
+// nivo 1: iz ocena izvuci preference
 
 rule "P1 - Dry sweetness preference from positive ratings"
     salience 100
@@ -289,10 +286,7 @@ end
 
 
 
-// =====================================================
-// NIVO 2 — Afinitet prema sorti
-// Rating history + accumulate -> Affinity
-// =====================================================
+// nivo 2: afinitet po sorti
 
 rule "P11 - High grape affinity"
     salience 80
@@ -359,10 +353,7 @@ end
 
 
 
-// =====================================================
-// NIVO 3 — Iz osnovnih preferenci zaključujemo stil korisnika
-// TasteProfile + Affinity -> UserStyleProfile
-// =====================================================
+// nivo 3: iz preference izvuci stil korisnika
 
 rule "P14 - Elegant red style"
     salience 70

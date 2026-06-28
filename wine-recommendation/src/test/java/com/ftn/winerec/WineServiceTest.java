@@ -16,9 +16,9 @@ import java.util.stream.Collectors;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * Jedinicni testovi za WineService — pokrivaju sve cetiri Drools paradigme:
+ * Jedinicni testovi za WineService - pokrivaju sve cetiri Drools paradigme:
  * forward chaining (preporuka), backward chaining (slicna vina), templates
- * (starenje) i CEP (pad cijene, profilne promjene). Servis nema injektovanih
+ * (starenje) i CEP (pad cene, profilne promene). Servis nema injektovanih
  * zavisnosti (koristi staticke fabrike sesija), pa se instancira direktno.
  */
 class WineServiceTest {
@@ -45,14 +45,14 @@ class WineServiceTest {
         return req;
     }
 
-    // ───────────────────────────── Forward chaining ─────────────────────────────
+    // forward chaining
 
     @Nested
-    @DisplayName("Forward chaining — preporuka vina")
+    @DisplayName("Forward chaining - preporuka vina")
     class Recommendation {
 
         @Test
-        @DisplayName("Vraca preporuke za standardni zahtjev")
+        @DisplayName("Vraca preporuke za standardni zahtev")
         void returnsRecommendations() {
             List<RecommendResponseDto> recs =
                     service.recommend(request("intermediate", "DINNER_FOR_TWO", 0, 100), null, List.of());
@@ -108,7 +108,7 @@ class WineServiceTest {
 
             assertFalse(recs.isEmpty());
             RecommendResponseDto top = recs.get(0);
-            assertEquals("FULL", top.getBody(), "Vrh liste bi trebao biti vino punog tijela");
+            assertEquals("FULL", top.getBody(), "Vrh liste bi trebao biti vino punog tela");
             assertEquals("RED", top.getWineType());
 
             boolean hasQuestionnaireComponent = top.getScoreComponents().stream()
@@ -161,10 +161,10 @@ class WineServiceTest {
         }
     }
 
-    // ───────────────────────────── Backward chaining ────────────────────────────
+    // backward chaining
 
     @Nested
-    @DisplayName("Backward chaining — slicna vina")
+    @DisplayName("Backward chaining - slicna vina")
     class SimilarWines {
 
         @Test
@@ -175,7 +175,7 @@ class WineServiceTest {
             assertNotNull(similar);
             assertFalse(similar.isEmpty(), "Penfolds bi trebao imati slicna vina");
             assertTrue(similar.stream().noneMatch(w -> w.getWineName().equals("Penfolds Bin 407")),
-                    "Polazno vino ne smije biti u rezultatima");
+                    "Polazno vino ne sme biti u rezultatima");
         }
 
         @Test
@@ -186,10 +186,10 @@ class WineServiceTest {
         }
     }
 
-    // ───────────────────────────── Kolekcija ────────────────────────────────────
+    // kolekcija
 
     @Nested
-    @DisplayName("Kolekcija — provjera optimalnog perioda")
+    @DisplayName("Kolekcija - provera optimalnog perioda")
     class Collection {
 
         private CollectionBottleDto bottle(String name, String from, String to, boolean opened) {
@@ -224,7 +224,7 @@ class WineServiceTest {
 
             List<CollectionAlertDto> alerts = service.checkCollection(List.of(b));
 
-            assertTrue(alerts.isEmpty(), "Otvorena boca ne smije generisati upozorenje");
+            assertTrue(alerts.isEmpty(), "Otvorena boca ne sme generisati upozorenje");
         }
 
         @Test
@@ -242,14 +242,14 @@ class WineServiceTest {
         }
     }
 
-    // ───────────────────────────── Template (starenje) ──────────────────────────
+    // template (starenje)
 
     @Nested
-    @DisplayName("Template — savjeti za starenje")
+    @DisplayName("Template - saveti za starenje")
     class Aging {
 
         @Test
-        @DisplayName("null (gost) vraca cijeli katalog sa validnim statusima")
+        @DisplayName("null (gost) vraca ceo katalog sa validnim statusima")
         void nullReturnsFullCatalog() {
             List<AgingAdviceDto> advice = service.getAgingAdvice(null);
 
@@ -279,20 +279,20 @@ class WineServiceTest {
         }
     }
 
-    // ───────────────────────────── CEP — pad cijene ─────────────────────────────
+    // cep - pad cene
 
     @Nested
-    @DisplayName("CEP — simulacija pada cijene")
+    @DisplayName("CEP - simulacija pada cene")
     class PriceDropCep {
 
-        // Pravilo CEP-PRICE-1 trazi ocjenu >= 8 za to vino I pad cijene >= 15%.
-        // Metoda nikad ne vraca praznu listu — kad pravilo ne pukne vraca placeholder
+        // Pravilo CEP-PRICE-1 trazi ocenu >= 8 za to vino I pad cene >= 15%.
+        // Metoda nikad ne vraca praznu listu - kad pravilo ne pukne vraca placeholder
         // ciji tekst pocinje sa "Upozorenje nije generisano.".
         private static final String PLACEHOLDER_PREFIX = "Upozorenje nije generisano.";
 
         private AppUser ratedUser(String wineName, int score) {
             AppUser u = new AppUser();
-            u.setUsername("ocjenjivac");
+            u.setUsername("ocenjivac");
             u.setAge(35);
             u.setExperience("advanced");
             return u;
@@ -307,7 +307,7 @@ class WineServiceTest {
         }
 
         @Test
-        @DisplayName("Ocjena 8+ i pad >= 15% u 7 dana aktivira pravo upozorenje")
+        @DisplayName("Ocena 8+ i pad >= 15% u 7 dana aktivira pravo upozorenje")
         void ratedWineWithBigDropTriggersAlert() {
             AppUser user = ratedUser("Penfolds Bin 407", 9);
             List<CepAlertDto> alerts = service.simulatePriceDropAlert(
@@ -321,7 +321,7 @@ class WineServiceTest {
         }
 
         @Test
-        @DisplayName("Ocjena 8+ ali pad < 15% vraca placeholder bez upozorenja")
+        @DisplayName("Ocena 8+ ali pad < 15% vraca placeholder bez upozorenja")
         void ratedWineWithSmallDropNoAlert() {
             AppUser user = ratedUser("Penfolds Bin 407", 9);
             List<CepAlertDto> alerts = service.simulatePriceDropAlert(
@@ -330,25 +330,25 @@ class WineServiceTest {
 
             assertEquals(1, alerts.size());
             assertTrue(alerts.get(0).getMessage().startsWith(PLACEHOLDER_PREFIX),
-                    "Pad od ~4% ne smije puknuti pravilo — ocekuje se placeholder");
+                    "Pad od ~4% ne sme puknuti pravilo - ocekuje se placeholder");
         }
 
         @Test
-        @DisplayName("Neocijenjeno vino (gost) ne aktivira upozorenje ni uz velik pad")
+        @DisplayName("Neocenjeno vino (gost) ne aktivira upozorenje ni uz velik pad")
         void unratedGuestNoAlert() {
             List<CepAlertDto> alerts = service.simulatePriceDropAlert(
                     "Penfolds Bin 407", "Maxi", 45.0, 30.0, null, List.of());
 
             assertEquals(1, alerts.size());
             assertTrue(alerts.get(0).getMessage().startsWith(PLACEHOLDER_PREFIX),
-                    "Bez ocjene 8+ pravilo ne smije puknuti");
+                    "Bez ocene 8+ pravilo ne sme puknuti");
         }
     }
 
-    // ───────────────────────────── CEP — profilne promjene ──────────────────────
+    // cep - profilne promene
 
     @Nested
-    @DisplayName("CEP — profilne promjene")
+    @DisplayName("CEP - profilne promene")
     class ProfileCep {
 
         @Test

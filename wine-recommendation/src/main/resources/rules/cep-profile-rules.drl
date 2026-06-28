@@ -15,9 +15,7 @@ declare RatingEvent
 end
 
 
-// ── CEP-FORGOTTEN-1: Zaboravljena sorta ──────────────────────────────────────────
-//    Prozor: 365d za "nema nedavnih", 540d za "ima starih visokih ocjena"
-//    Aktivacija: sorta ocijenjena 3+ puta sa >=8 u 12-18 mj. unazad, ali 0 u posldnjih 12 mj.
+// zaboravljena sorta: bila visoko ocenjena u 540d, ali je nema u poslednjih 365d
 
 rule "CEP-FORGOTTEN-1 - Forgotten variety reminder"
     salience 80
@@ -41,11 +39,11 @@ rule "CEP-FORGOTTEN-1 - Forgotten variety reminder"
         insert(new Notification(
             $u,
             NotificationType.HIDDEN_FAVORITE,
-            "Niste ocjenjivali sortu '" + $grape + "' vise od godinu dana, " +
-            "a prethodno ste je visoko ocjenjivali (" + $oldCount.intValue() +
-            " ocjena >=8/10 u periodu 12-18 mj. unazad). " +
-            "Cini se da ste zaboravili jedan od svojih omiljenih stilova — " +
-            "provjerite nase preporuke i podsjetite se zasto ste ga voljeli!",
+            "Niste ocenjivali sortu '" + $grape + "' vise od godinu dana, " +
+            "a prethodno ste je visoko ocenjivali (" + $oldCount.intValue() +
+            " ocena >=8/10 u periodu 12-18 mj. unazad). " +
+            "Cini se da ste zaboravili jedan od svojih omiljenih stilova - " +
+            "proverite nase preporuke i podsetite se zasto ste ga voljeli!",
             NotificationPriority.LOW,
             java.time.LocalDateTime.now()
         ));

@@ -5,7 +5,7 @@ public class RecommendRequestDto {
     private int age;
     private String experience;          // beginner / intermediate / advanced
 
-    // Inicijalni upitnik — opcioni; ako su null, sistem zaključuje iz istorije ocjena
+    // Inicijalni upitnik - opcioni; ako su null, sistem zaključuje iz istorije ocena
     private String sweetnessPreference; // DRY / SEMI_DRY / SWEET
     private String bodyPreference;      // LIGHT / MEDIUM / FULL
     private String tanninPreference;    // LOW / MEDIUM / HIGH

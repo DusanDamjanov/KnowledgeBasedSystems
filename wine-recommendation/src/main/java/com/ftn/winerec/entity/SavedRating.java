@@ -18,7 +18,7 @@ public class SavedRating {
     @Column(name = "wine_name", nullable = false, length = 128)
     private String wineName;
 
-    private int score; // 1–10
+    private int score; // 1-10
 
     public Long getId()                  { return id; }
     public AppUser getAppUser()          { return appUser; }

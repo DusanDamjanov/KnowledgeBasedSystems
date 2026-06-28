@@ -208,11 +208,11 @@ header { background: linear-gradient(135deg,var(--wine),#3d0a1e); padding: 14px 
 
 <div class="tabs">
   <button class="tab-btn active" onclick="switchTab('preporuka',this)">Preporuka</button>
-  <button class="tab-btn" onclick="switchTab('kolekcija',this)">Kolekcija</button>
-  <button class="tab-btn" onclick="switchTab('ocjene',this)">Ocjene vina</button>
-  <button class="tab-btn" onclick="switchTab('profil',this)">Profil</button>
-  <button class="tab-btn" onclick="switchTab('cep',this)">CEP upozorenja</button>
-  <button class="tab-btn" onclick="switchTab('starenje',this);loadAging()">Starenje vina</button>
+  <button class="tab-btn auth-only" onclick="switchTab('kolekcija',this)">Kolekcija</button>
+  <button class="tab-btn auth-only" onclick="switchTab('ocene',this)">Ocene vina</button>
+  <button class="tab-btn auth-only" onclick="switchTab('profil',this)">Profil</button>
+  <button class="tab-btn auth-only" onclick="switchTab('cep',this)">CEP upozorenja</button>
+  <button class="tab-btn auth-only" onclick="switchTab('starenje',this);loadAging()">Starenje vina</button>
 </div>
 
 <!-- PREPORUKA -->
@@ -220,7 +220,7 @@ header { background: linear-gradient(135deg,var(--wine),#3d0a1e); padding: 14px 
   <div class="card">
     <h3>Korisnicki profil</h3>
     <div id="guest-notice" style="color:var(--muted);font-size:.82rem;margin-bottom:12px;display:none">
-      Niste prijavljeni — koristi se privremeni profil. <a href="#" onclick="openModal();return false" style="color:var(--gold)">Prijavite se</a> da se sacuvaju ocene i kolekcija.
+      Niste prijavljeni - koristi se privremeni profil. <a href="#" onclick="openModal();return false" style="color:var(--gold)">Prijavite se</a> da se sacuvaju ocene i kolekcija.
     </div>
     <div class="form-grid" id="guest-form">
       <div class="field"><label>Ime</label><input id="userName" type="text" value="Gost"/></div>
@@ -269,7 +269,7 @@ header { background: linear-gradient(135deg,var(--wine),#3d0a1e); padding: 14px 
 
   <div class="quest-section">
     <h3>Upitnik o ukusu <span style="color:var(--muted);font-size:.75rem;font-weight:400">(opciono)</span></h3>
-    <p>Izaberite preference — ako ostavite "Automatski", sistem zakljucuje iz ocena vina.</p>
+    <p>Izaberite preference - ako ostavite "Automatski", sistem zakljucuje iz ocena vina.</p>
     <div class="quest-row">
       <div class="quest-field">
         <label class="ql">Slatkoca</label>
@@ -322,12 +322,12 @@ header { background: linear-gradient(135deg,var(--wine),#3d0a1e); padding: 14px 
 <div id="tab-kolekcija" class="tab-content">
   <div id="col-auth-notice" class="alert a-MEDIUM" style="display:none">
     <div class="alert-title">Privremeni rezim</div>
-    Niste prijavljeni — kolekcija se cuva samo u ovom pregledacu. <a href="#" onclick="openModal();return false" style="color:var(--gold)">Prijavite se</a> za trajno cuvanje.
+    Niste prijavljeni - kolekcija se cuva samo u ovom pregledacu. <a href="#" onclick="openModal();return false" style="color:var(--gold)">Prijavite se</a> za trajno cuvanje.
   </div>
   <div class="card">
     <h3>Dodaj bocu</h3>
     <div style="margin-bottom:16px">
-      <div style="color:var(--muted);font-size:.8rem;margin-bottom:8px">Odaberi vino iz kataloga — naziv i optimalni datumi starenja se automatski popunjavaju:</div>
+      <div style="color:var(--muted);font-size:.8rem;margin-bottom:8px">Odaberi vino iz kataloga - naziv i optimalni datumi starenja se automatski popunjavaju:</div>
       <input type="text" id="catalog-search" placeholder="Pretrazi katalog (naziv, sorta, regija)..."
              oninput="filterCatalogPicker()"
              style="width:100%;background:#1a0a10;border:1px solid #4a2035;color:var(--text);padding:9px 11px;border-radius:8px;font-size:.88rem;margin-bottom:10px"/>
@@ -350,15 +350,15 @@ header { background: linear-gradient(135deg,var(--wine),#3d0a1e); padding: 14px 
   <div id="collection-alerts"></div>
 </div>
 
-<!-- OCJENE -->
-<div id="tab-ocjene" class="tab-content">
+<!-- OCENE -->
+<div id="tab-ocene" class="tab-content">
   <div id="ratings-auth-notice" class="alert a-MEDIUM" style="display:none">
     <div class="alert-title">Prijava potrebna</div>
     Ocenjivanje vina dostupno je samo prijavljenim korisnicima. <a href="#" onclick="openModal();return false" style="color:var(--gold)">Prijavite se</a>
   </div>
   <div id="ratings-content" style="display:none">
     <p style="color:var(--muted);font-size:.85rem;margin-bottom:16px">
-      Ocenite vina iz kataloga (1–10). Drools koristi ove ocene za zakljucivanje o vasim preferencijama.
+      Ocenite vina iz kataloga (1-10). Drools koristi ove ocene za zakljucivanje o vasim preferencijama.
     </p>
     <div class="rating-grid" id="rating-grid"></div>
   </div>
@@ -402,7 +402,7 @@ header { background: linear-gradient(135deg,var(--wine),#3d0a1e); padding: 14px 
 <!-- CEP -->
 <div id="tab-cep" class="tab-content">
   <div class="card">
-    <h3>CEP — Simulacija pada cene</h3>
+    <h3>CEP - Simulacija pada cene</h3>
     <p style="color:var(--muted);font-size:.82rem;margin-bottom:14px">
       Simulira Drools CEP scenario: pad cene vina za 15% ili vise u roku od 7 dana aktivira upozorenje.
       Koristi STREAM mod i PseudoClock za vremensko prozorovanje dogadjaja.
@@ -428,10 +428,10 @@ header { background: linear-gradient(135deg,var(--wine),#3d0a1e); padding: 14px 
   <div id="cep-results"></div>
 
   <div class="card" style="margin-top:18px">
-    <h3>CEP — Simulacija profilnih promjena</h3>
+    <h3>CEP - Simulacija profilnih promena</h3>
     <p style="color:var(--muted);font-size:.82rem;margin-bottom:14px">
       CEP scenario nad RatingEvent dogadjajima s vremenskim prozorima (365d / 540d).
-      Ubacuje sintetske ocjene u Drools STREAM sesiju s PseudoClock-om i pali pravila.
+      Ubacuje sintetske ocene u Drools STREAM sesiju s PseudoClock-om i pali pravila.
     </p>
     <div style="display:flex;gap:10px;flex-wrap:wrap">
       <button class="btn btn-secondary" onclick="simulateProfileCep('forgotten_variety')">
@@ -448,14 +448,14 @@ header { background: linear-gradient(135deg,var(--wine),#3d0a1e); padding: 14px 
 <!-- STARENJE -->
 <div id="tab-starenje" class="tab-content">
   <div class="card">
-    <h3>Savjeti za starenje vina (Aging Template)</h3>
+    <h3>Saveti za starenje vina (Aging Template)</h3>
     <p style="color:var(--muted);font-size:.82rem;margin-bottom:14px">
       Drools template generise pravila za svaku sortu. Svako vino u katalogu dobija status
       <strong>PREMLADO / PRIBLIZAVA_SE / OPTIMALNO / PROSLO_OPTIMALNO / PREKORACENA_GRANICA</strong>
       na osnovu godista i parametara starenja za tu sortu.
     </p>
     <div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:14px">
-      <button class="btn btn-primary" onclick="loadAging()">Osvjezi</button>
+      <button class="btn btn-primary" onclick="loadAging()">Osvezi</button>
       <select id="aging-filter" onchange="renderAgingTable()" style="background:#1a0a10;border:1px solid #4a2035;color:var(--text);padding:8px 11px;border-radius:8px;font-size:.88rem">
         <option value="">Svi statusi</option>
         <option value="PREMLADO">Premlado</option>
@@ -465,7 +465,7 @@ header { background: linear-gradient(135deg,var(--wine),#3d0a1e); padding: 14px 
         <option value="PREKORACENA_GRANICA">Prekoracena granica</option>
       </select>
     </div>
-    <div class="loader" id="loader-aging"><div class="spinner"></div><div style="color:var(--muted)">Ucitavam aging savjete...</div></div>
+    <div class="loader" id="loader-aging"><div class="spinner"></div><div style="color:var(--muted)">Ucitavam aging savete...</div></div>
     <div id="aging-table"></div>
   </div>
 </div>
@@ -518,6 +518,7 @@ function onLogin() {
   document.getElementById('ratings-content').style.display = 'block';
   document.getElementById('profil-auth-notice').style.display = 'none';
   document.getElementById('profil-content').style.display = 'block';
+  document.querySelectorAll('.tab-btn.auth-only').forEach(b => b.style.display = '');
   loadProfileUI();
   loadRatings();
   loadCollection();
@@ -534,6 +535,10 @@ function onGuest() {
   document.getElementById('ratings-content').style.display = 'none';
   document.getElementById('profil-auth-notice').style.display = 'block';
   document.getElementById('profil-content').style.display = 'none';
+  document.querySelectorAll('.tab-btn.auth-only').forEach(b => b.style.display = 'none');
+  // Gost može biti na sakrivenom tabu (npr. nakon odjave) - vrati na Preporuku
+  const recBtn = document.querySelector('.tab-btn');
+  switchTab('preporuka', recBtn);
   renderLocalCollection();
 }
 
@@ -777,7 +782,7 @@ function updateRatingsHint() {
   const el = document.getElementById('ratings-count-hint');
   if (el) el.textContent = n > 0
     ? `(${n} ocenjenih vina)`
-    : '(jos nema ocena — Drools koristi demo ocene)';
+    : '(jos nema ocena - Drools koristi demo ocene)';
 }
 
 function renderRatingGrid() {
@@ -854,8 +859,8 @@ function bottleCardHtml(b, actions) {
   return `<div class="bottle-card">
     <div class="bottle-name">${b.wineName}${b.opened?'<span class="opened-badge">OTVORENO</span>':''}</div>
     <div class="bottle-dates">
-      <div>Kupljeno: ${b.purchaseDate||'—'}</div>
-      <div>Optimalno: ${b.optimalFrom} – ${b.optimalTo}</div>
+      <div>Kupljeno: ${b.purchaseDate||'-'}</div>
+      <div>Optimalno: ${b.optimalFrom} - ${b.optimalTo}</div>
     </div>
     <div class="bottle-actions">${actions}</div>
   </div>`;
@@ -924,7 +929,7 @@ function loadProfileUI() {
   const initials = currentUser.username.substring(0,2).toUpperCase();
   document.getElementById('prof-avatar').textContent = initials;
   document.getElementById('prof-name').textContent   = currentUser.username;
-  document.getElementById('prof-email').textContent  = currentUser.email || '—';
+  document.getElementById('prof-email').textContent  = currentUser.email || '-';
   document.getElementById('prof-age').value  = currentUser.age;
   document.getElementById('prof-exp').value  = currentUser.experience;
   const rCount = Object.keys(userRatings).length;
@@ -966,14 +971,14 @@ async function simulateCep() {
     <div class="cl-info">[t=0d] Drools STREAM sesija pokrenuta (PseudoClock)</div>
     <div class="cl-info">[t=0d] Insertovano: User(Demo), Wine(${wineName}), Rating(9)</div>
     <div class="cl-info">[t=0d] PriceUpdateEvent: EUR ${oldPrice} @ ${shopName}</div>
-    <div class="cl-info">[t=0d] fireAllRules() — 1 dogadjaj, nema para za poredjenje</div>
+    <div class="cl-info">[t=0d] fireAllRules() - 1 dogadjaj, nema para za poredjenje</div>
     <div class="cl-info">[t=3d] clock.advanceTime(3 dana)</div>
     <div class="cl-info">[t=3d] PriceUpdateEvent: EUR ${newPrice} @ ${shopName}</div>
-    <div class="cl-info">[t=3d] fireAllRules() — provjera vremenskog prozora [0..7d]</div>
+    <div class="cl-info">[t=3d] fireAllRules() - provera vremenskog prozora [0..7d]</div>
     ${drop >= 15
       ? `<div class="cl-alert">UPOZORENJE: Pad cene ${drop}% >= 15% u roku od 7 dana!</div>
          <div class="cl-ok">Notification objekat insertovan u radnu memoriju</div>`
-      : `<div class="cl-ok">Pad cene ${drop}% manji od praga 15% — nema upozorenja</div>`}
+      : `<div class="cl-ok">Pad cene ${drop}% manji od praga 15% - nema upozorenja</div>`}
   </div>`;
 
   setLoader('loader-cep', true);
@@ -1043,7 +1048,7 @@ async function loadAging() {
     if (currentUser && agingData.length === 0) {
       document.getElementById('aging-table').innerHTML =
         `<div class="alert a-LOW"><div class="alert-title">Kolekcija je prazna</div>
-         Dodajte vina u kolekciju da biste vidjeli savjete za starenje.</div>`;
+         Dodajte vina u kolekciju da biste vidjeli savete za starenje.</div>`;
     } else {
       renderAgingTable();
     }
@@ -1089,7 +1094,7 @@ function renderAgingTable() {
             <th style="padding:8px 6px">Optimum</th>
             <th style="padding:8px 6px">Max</th>
             <th style="padding:8px 6px">Status</th>
-            <th style="padding:8px 6px">Savjet</th>
+            <th style="padding:8px 6px">Savet</th>
           </tr>
         </thead>
         <tbody>
@@ -1098,7 +1103,7 @@ function renderAgingTable() {
             <td style="padding:7px 6px;color:var(--muted)">${a.grape}</td>
             <td style="padding:7px 6px">${a.vintage}</td>
             <td style="padding:7px 6px">${a.currentAgeYears} god.</td>
-            <td style="padding:7px 6px">${a.optimalFrom}–${a.optimalTo} god.</td>
+            <td style="padding:7px 6px">${a.optimalFrom}-${a.optimalTo} god.</td>
             <td style="padding:7px 6px">${a.upperLimit} god.</td>
             <td style="padding:7px 6px">
               <span style="color:${statusColor[a.status]||'var(--text)'};font-weight:600;font-size:.78rem">
@@ -1156,7 +1161,7 @@ function selectCatalogWine(name) {
       fromYear <= todayYear ? new Date().toISOString().split('T')[0] : `${fromYear}-01-01`;
     document.getElementById('col-to').value = `${toYear}-12-31`;
     document.getElementById('catalog-selected-info').textContent =
-      `Odabrano: ${name} · Optimum: ${fromYear}–${toYear} · Status: ${aging.status}`;
+      `Odabrano: ${name} · Optimum: ${fromYear}-${toYear} · Status: ${aging.status}`;
   } else {
     document.getElementById('catalog-selected-info').textContent = `Odabrano: ${name}`;
   }

@@ -12,11 +12,7 @@ import com.ftn.winerec.model.enums.ScoreComponentType;
 
 dialect "java"
 
-// =====================================================
-// EXPLANATION FACTS
-// Ova pravila prave graf objašnjenja iz činjenica koje su već nastale forward chainingom.
-// Posle toga se graf čita query-jem explanationChain.
-// =====================================================
+// pravi graf objasnjenja, posle se cita query-jem explanationChain
 
 rule "E1 - Create root explanation node for recommendation"
     salience 10

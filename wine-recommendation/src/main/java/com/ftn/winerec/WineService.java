@@ -28,7 +28,7 @@ import java.util.stream.Collectors;
 public class WineService {
 
     static final List<Wine> WINE_CATALOG = java.util.Arrays.asList(
-        // ── BOLD_RED (Cab Sauv / Merlot / Malbec / Sangiovese FULL) ─────────────
+        // bold red
         new Wine("Malbec Reserva",           "Malbec",             "Mendoza",          2021, 14.0, 2.0,  5.0,  8, BodyPreference.FULL,   WineType.RED,       14.0),
         new Wine("Merlot Reserve",           "Merlot",             "Maipo",            2018, 13.6, 4.0,  5.0,  6, BodyPreference.FULL,   WineType.RED,       20.0),
         new Wine("Errazuriz Max",            "Cabernet Sauvignon", "Aconcagua",        2019, 14.2, 2.0,  5.2,  7, BodyPreference.FULL,   WineType.RED,       25.0),
@@ -38,39 +38,39 @@ public class WineService {
         new Wine("Brunello di Montalcino",   "Sangiovese",         "Montalcino",       2015, 14.5, 1.5,  7.0,  9, BodyPreference.FULL,   WineType.RED,       82.0),
         new Wine("Pauillac Grand Cru",       "Cabernet Sauvignon", "Pauillac",         2015, 13.8, 2.0,  5.0,  9, BodyPreference.FULL,   WineType.RED,       88.0),
 
-        // ── ELEGANT_RED (Pinot Noir LIGHT / Sangiovese MEDIUM) ──────────────────
+        // elegant red
         new Wine("Santa Carolina Res.",      "Pinot Noir",         "Casablanca",       2021, 12.5, 3.5,  6.0,  4, BodyPreference.LIGHT,  WineType.RED,       22.0),
         new Wine("Chianti Classico",         "Sangiovese",         "Chianti",          2020, 13.0, 3.0,  6.5,  5, BodyPreference.MEDIUM, WineType.RED,       28.0),
         new Wine("Willamette Pinot Noir",    "Pinot Noir",         "Willamette Valley",2020, 13.0, 2.5,  6.5,  3, BodyPreference.LIGHT,  WineType.RED,       38.0),
         new Wine("Gevrey-Chambertin",        "Pinot Noir",         "Côte de Nuits",    2018, 13.2, 2.0,  6.8,  3, BodyPreference.LIGHT,  WineType.RED,       72.0),
 
-        // ── FRESH_WHITE (Sauvignon Blanc LIGHT, acid 6-9, sugar <10) ────────────
+        // fresh white
         new Wine("Casablanca SB",            "Sauvignon Blanc",    "Casablanca",       2023, 12.0, 3.0,  7.2,  1, BodyPreference.LIGHT,  WineType.WHITE,     12.0),
         new Wine("Cloudy Bay SB",            "Sauvignon Blanc",    "Marlborough",      2022, 12.0, 5.0,  7.5,  2, BodyPreference.LIGHT,  WineType.WHITE,     30.0),
         new Wine("Sancerre Blanc",           "Sauvignon Blanc",    "Loire",            2021, 12.8, 1.5,  7.8,  0, BodyPreference.LIGHT,  WineType.WHITE,     52.0),
 
-        // ── AROMATIC_WHITE (Riesling LIGHT, acid 6-9, sugar 0-30) ───────────────
+        // aromatic white
         new Wine("Alsace Riesling",          "Riesling",           "Alsace",           2021, 12.0, 7.0,  7.8,  0, BodyPreference.LIGHT,  WineType.WHITE,     18.0),
         new Wine("Mosel Riesling",           "Riesling",           "Mosel",            2021, 10.0, 18.0, 8.5,  0, BodyPreference.LIGHT,  WineType.WHITE,     28.0),
         new Wine("Rheingau Riesling GG",     "Riesling",           "Rheingau",         2018, 12.5, 5.0,  8.0,  0, BodyPreference.LIGHT,  WineType.WHITE,     62.0),
 
-        // ── RICH_WHITE (Chardonnay MEDIUM, acid 4-6.5, sugar <10) ───────────────
-        // Chablis (acid 7.0) nije u ovom rasponu; novi unosi imaju acid 5.0-5.5
+        // rich white
+        // chablis ima acid 7.0 pa ne ulazi ovde
         new Wine("Chablis Premier Cru",      "Chardonnay",         "Chablis",          2020, 12.5, 2.0,  7.0,  0, BodyPreference.MEDIUM, WineType.WHITE,     35.0),
         new Wine("Pouilly-Fuissé",           "Chardonnay",         "Mâcon",            2021, 13.0, 2.5,  5.5,  0, BodyPreference.MEDIUM, WineType.WHITE,     32.0),
         new Wine("Meursault Blanc",          "Chardonnay",         "Meursault",        2019, 13.5, 2.0,  5.0,  0, BodyPreference.MEDIUM, WineType.WHITE,     78.0),
 
-        // ── SWEET_DESSERT (sugar > 30, MEDIUM body, acid >= 6.0) ────────────────
+        // sweet dessert
         new Wine("Tokaji Aszú 5P",           "Furmint",            "Tokaj",            2016, 12.5,150.0, 8.0,  0, BodyPreference.MEDIUM, WineType.WHITE,     45.0),
         new Wine("Sauternes Premier Cru",    "Semillon",           "Sauternes",        2017, 13.5, 90.0, 7.0,  0, BodyPreference.MEDIUM, WineType.WHITE,     55.0),
 
-        // ── SPARKLING (Celebration) ──────────────────────────────────────────────
+        // sparkling
         new Wine("Prosecco DOC",             "Glera",              "Veneto",           2022, 11.0, 15.0, 6.5,  0, BodyPreference.LIGHT,  WineType.SPARKLING,  18.0),
         new Wine("Cava Reserva",             "Macabeo",            "Penedès",          2021, 11.5, 3.0,  7.0,  0, BodyPreference.LIGHT,  WineType.SPARKLING,  22.0),
         new Wine("Champagne Brut NV",        "Chardonnay",         "Champagne",        2020, 12.0, 6.0,  7.0,  0, BodyPreference.MEDIUM, WineType.SPARKLING,  48.0),
         new Wine("Champagne Prestige",       "Pinot Noir",         "Champagne",        2015, 12.5, 5.0,  7.5,  0, BodyPreference.FULL,   WineType.SPARKLING,  88.0),
 
-        // ── ROSE (Casual / Dinner for two) ──────────────────────────────────────
+        // rose
         new Wine("Côtes de Provence Rosé",   "Grenache",           "Provence",         2022, 13.0, 2.0,  6.5,  2, BodyPreference.LIGHT,  WineType.ROSE,       16.0),
         new Wine("Bandol Rosé",              "Mourvèdre",          "Bandol",           2021, 13.5, 2.5,  6.5,  3, BodyPreference.MEDIUM, WineType.ROSE,       34.0)
     );
@@ -113,14 +113,14 @@ public class WineService {
         new RegionHierarchy("Mendoza",             "Argentina")
     );
 
-    // ── Preporuka vina ───────────────────────────────────────────────────────
+    // preporuka vina
 
     public List<RecommendResponseDto> recommend(RecommendRequestDto req,
                                                  AppUser appUser,
                                                  List<SavedRating> savedRatings) {
         KieSession ksession = TemplateKieSessionFactory.createKieSession();
         try {
-            // Ako je korisnik prijavljen, koristimo njegove podatke iz profila
+            // ako je ulogovan uzmi iz profila
             String name       = appUser != null ? appUser.getUsername() : req.getUserName();
             int    age        = appUser != null ? appUser.getAge()      : req.getAge();
             String experience = appUser != null ? appUser.getExperience(): req.getExperience();
@@ -131,7 +131,7 @@ public class WineService {
             for (Wine w : WINE_CATALOG)        ksession.insert(w);
             for (RegionHierarchy rh : REGION_HIERARCHY) ksession.insert(rh);
 
-            // Ako ima snimljenih ocjena — koristi ih; inače seed po iskustvu
+            // ima ocena? uzmi njih, ako ne seeduj po iskustvu
             if (savedRatings != null && !savedRatings.isEmpty()) {
                 insertUserRatings(ksession, user, savedRatings);
             } else {
@@ -193,7 +193,7 @@ public class WineService {
         }
     }
 
-    // ── Slična vina (backward chaining query) ────────────────────────────────
+    // slična vina
 
     public List<SimilarWineDto> findSimilarWines(String wineName) {
         KieHelper helper = new KieHelper();
@@ -226,7 +226,7 @@ public class WineService {
         }
     }
 
-    // ── Kolekcija — provjera datuma konzumacije ───────────────────────────────
+    // kolekcija - provera datuma konzumacije
 
     public List<CollectionAlertDto> checkCollection(List<CollectionBottleDto> bottles) {
         LocalDate today = LocalDate.now();
@@ -250,7 +250,7 @@ public class WineService {
                     "MEDIUM"));
             } else if (daysPastTo > 60) {
                 alerts.add(new CollectionAlertDto(b.getWineName(), "PAST_OPTIMAL",
-                    "Vino '" + b.getWineName() + "' je prošlo optimalni period prije " + daysPastTo + " dana! Vjerovatno je preko vrhunca.",
+                    "Vino '" + b.getWineName() + "' je prošlo optimalni period pre " + daysPastTo + " dana! Verovatno je preko vrhunca.",
                     "CRITICAL"));
             } else if (daysPastTo > 0) {
                 alerts.add(new CollectionAlertDto(b.getWineName(), "PAST_OPTIMAL",
@@ -261,7 +261,7 @@ public class WineService {
         return alerts;
     }
 
-    // ── CEP demo — simulacija pada cijene ─────────────────────────────────────
+    // cep demo - simulacija pada cene
 
     public List<CepAlertDto> simulatePriceDropAlert(String wineName, String shopName,
                                                      double oldPrice, double newPrice,
@@ -295,8 +295,7 @@ public class WineService {
             if (ratingScore >= 8) {
                 cepSession.insert(new Rating(user, wine, ratingScore));
             } else {
-                // Ubacuje placeholder ocjenu da se demonstrira CEP mehanizam,
-                // ali poruka upozorenja jasno naznačuje da korisnik nije ocjenio vino
+                // placeholder ocena samo da CEP nesto odradi
                 cepSession.insert(new Rating(user, wine, 0));
             }
 
@@ -322,12 +321,12 @@ public class WineService {
 
             if (result.isEmpty()) {
                 String reason = appUser == null
-                    ? "Prijavite se i ocijenite ovo vino sa 8+ da biste dobili upozorenje."
+                    ? "Prijavite se i ocenite ovo vino sa 8+ da biste dobili upozorenje."
                     : ratingScore == 0
-                        ? "Niste ocijenili ovo vino. Ocijenite ga sa 8+ da biste dobili upozorenje."
+                        ? "Niste ocenili ovo vino. Ocenite ga sa 8+ da biste dobili upozorenje."
                         : ratingScore < 8
-                            ? "Vaša ocjena za ovo vino je " + ratingScore + "/10. Pravilo zahtijeva ocjenu 8 ili više."
-                            : "Pad cijene nije dostigao prag od 15%.";
+                            ? "Vaša ocena za ovo vino je " + ratingScore + "/10. Pravilo zahtijeva ocenu 8 ili više."
+                            : "Pad cene nije dostigao prag od 15%.";
 
                 result.add(new CepAlertDto(
                     wine.getName(), shopName, oldPrice, newPrice,
@@ -342,7 +341,7 @@ public class WineService {
         }
     }
 
-    // ── CEP simulacija — profilne promjene ────────────────────────────────────
+    // cep simulacija - profilne promene
 
     public List<ProfileAlertDto> simulateProfileCep(String scenario, AppUser appUser) {
         KieSession cepSession = CepKieSessionFactory.createProfileCepSession();
@@ -370,7 +369,7 @@ public class WineService {
             }
             if (result.isEmpty()) {
                 result.add(new ProfileAlertDto("NO_ALERT", "LOW",
-                        "Simulacija nije generisala CEP upozorenje. Uvjeti za aktivaciju nisu ispunjeni."));
+                        "Simulacija nije generisala CEP upozorenje. Uslovi za aktivaciju nisu ispunjeni."));
             }
             return result;
         } finally {
@@ -379,8 +378,7 @@ public class WineService {
     }
 
     private void doSimulateForgottenVariety(KieSession session, SessionPseudoClock clock, User user) {
-        // 3 Pinot Noir ocjene sa 8+ → insertovane na clock=0, a onda napredujemo 400d
-        // → eventi su stari 400d: van 365d prozora ali unutar 540d prozora
+        // 3 stare pinot noir ocene, pomeri sat 400d -> van 365d ali u 540d
         Wine willamette = findWine("Willamette Pinot Noir");
         Wine gevrey     = findWine("Gevrey-Chambertin");
         Wine carolina   = findWine("Santa Carolina Res.");
@@ -390,7 +388,7 @@ public class WineService {
         session.insert(new RatingEvent(user, gevrey,     9, LocalDateTime.of(yearBefore, 3, 20, 12, 0)));
         session.insert(new RatingEvent(user, carolina,   8, LocalDateTime.of(yearBefore, 4,  5, 12, 0)));
 
-        // Napredujemo 400 dana (eventi su sada 400d stari → van 365d, ali u 540d)
+        // pomeri 400 dana
         clock.advanceTime(400, TimeUnit.DAYS);
     }
 
@@ -401,12 +399,12 @@ public class WineService {
                 .orElseThrow(() -> new IllegalArgumentException("Vino nije pronađeno: " + name));
     }
 
-    // ── Aging advice (template-based) ─────────────────────────────────────────
+    // aging advice
 
     public List<AgingAdviceDto> getAgingAdvice(List<String> collectionWineNames) {
         List<Wine> wines;
         if (collectionWineNames == null) {
-            // gost — prikaži sve iz kataloga
+            // gost - prikaži sve iz kataloga
             wines = WINE_CATALOG;
         } else if (collectionWineNames.isEmpty()) {
             // prijavljen ali kolekcija prazna
@@ -444,7 +442,7 @@ public class WineService {
         }
     }
 
-    // ── Privatne metode ────────────────────────────────────────────────────────
+    // privatne metode
 
     private void insertUserRatings(KieSession ksession, User user, List<SavedRating> ratings) {
         for (SavedRating sr : ratings) {
@@ -458,7 +456,7 @@ public class WineService {
     private void seedRatings(KieSession ksession, User user, String experience) {
         switch (experience == null ? "intermediate" : experience.toLowerCase()) {
             case "beginner" -> {
-                // 4 suha lagana bela (DRY+LIGHT+HIGH acid) → P1+P4+P9 → FRESH_WHITE+AROMATIC_WHITE
+                // pocetnik: bela lagana
                 rateByName(ksession, user, "Casablanca SB",       8);
                 rateByName(ksession, user, "Cloudy Bay SB",       8);
                 rateByName(ksession, user, "Alsace Riesling",     8);
@@ -466,7 +464,7 @@ public class WineService {
                 rateByName(ksession, user, "Mosel Riesling",      6);
             }
             case "advanced" -> {
-                // Premium crvena puna tijela → BOLD_RED
+                // napredni: puna crvena
                 rateByName(ksession, user, "Penfolds Bin 407",    9);
                 rateByName(ksession, user, "Pauillac Grand Cru",  9);
                 rateByName(ksession, user, "Brunello di Montalcino", 9);
@@ -474,7 +472,7 @@ public class WineService {
                 rateByName(ksession, user, "Chateau Cantemerle",  9);
             }
             default -> {
-                // Miješano: BOLD_RED dominantni + bijela kao kontrast
+                // srednji: vecinom crna + malo bele
                 rateByName(ksession, user, "Penfolds Bin 407",    9);
                 rateByName(ksession, user, "Beringer Knights",    8);
                 rateByName(ksession, user, "Errazuriz Max",       9);

@@ -92,7 +92,7 @@ public class WineController {
 
     @GetMapping("/aging")
     public ResponseEntity<List<AgingAdviceDto>> getAgingAdvice(Authentication auth) {
-        List<String> collectionNames = null; // null = gost → prikaži sve
+        List<String> collectionNames = null; // null = gost, prikazi sve
         if (auth != null && auth.isAuthenticated() && !"anonymousUser".equals(auth.getPrincipal())) {
             AppUser appUser = userRepo.findByUsername(auth.getName()).orElse(null);
             if (appUser != null) {

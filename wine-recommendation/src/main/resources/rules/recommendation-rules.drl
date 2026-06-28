@@ -19,10 +19,7 @@ dialect "java"
 import com.ftn.winerec.model.enums.Occasion;
 import com.ftn.winerec.model.enums.WineType;
 
-// =====================================================
-// FALLBACK STYLE_MATCH za SPARKLING i ROSE
-// (ova vina nemaju style profil, ali su prikladna za određene prilike)
-// =====================================================
+// sparkling i rose nemaju stil profil pa idu na fallback
 
 rule "R5-S1 - Fallback style match for SPARKLING wines in CELEBRATION"
     salience 61
@@ -32,7 +29,7 @@ rule "R5-S1 - Fallback style match for SPARKLING wines in CELEBRATION"
         not ScoreComponent(request == $req, user == $u, wine == $w, type == ScoreComponentType.STYLE_MATCH)
     then
         insert(new ScoreComponent($req, $u, $w, ScoreComponentType.STYLE_MATCH, 20,
-                "Pjenušavo vino je prikladan izbor za proslavu.", "R5-S1"));
+                "Penušavo vino je prikladan izbor za proslavu.", "R5-S1"));
         System.out.println("[R5-S1] SPARKLING style match for " + $w.getName());
 end
 
@@ -46,13 +43,11 @@ rule "R5-S2 - Fallback style match for ROSE wines in CASUAL or DINNER_FOR_TWO"
         not ScoreComponent(request == $req, user == $u, wine == $w, type == ScoreComponentType.STYLE_MATCH)
     then
         insert(new ScoreComponent($req, $u, $w, ScoreComponentType.STYLE_MATCH, 30,
-                "Roze vino je osvježavajući i elegantan izbor za ovu priliku.", "R5-S2"));
+                "Roze vino je osvežavajući i elegantan izbor za ovu priliku.", "R5-S2"));
         System.out.println("[R5-S2] ROSE style match for " + $w.getName());
 end
 
-// =====================================================
-// GRAPE AFFINITY komponente
-// =====================================================
+// grape affinity
 
 rule "R5-A1 - High grape affinity component"
     salience 55
@@ -129,9 +124,7 @@ rule "R5-A4 - Fallback low grape affinity component for unrated grape"
         System.out.println("[R5-A4] fallback low affinity component +5 for " + $w.getName());
 end
 
-// =====================================================
-// BUDGET komponente
-// =====================================================
+// budzet
 
 rule "R5-B1 - Budget sweet spot component"
     salience 45
@@ -179,9 +172,7 @@ rule "R5-B3 - Budget upper range component"
         System.out.println("[R5-B3] budget component +5 for " + $w.getName());
 end
 
-// =====================================================
-// UPITNIK — direktno bodovanje po eksplicitnim preferencijama
-// =====================================================
+// upitnik: direktno bodovanje po onome sto je korisnik izabrao
 
 rule "R5-Q1 - Questionnaire: body match"
     salience 58
@@ -303,10 +294,7 @@ rule "R5-Q10 - Questionnaire: LOW acidity"
                 "Niska kiselost odgovara preferenci upitnika.", "R5-Q10"));
 end
 
-// =====================================================
-// SEASONAL BONUS (+5 poena)
-// Lagana vina ljeti / puna tijela zimi
-// =====================================================
+// sezonski bonus: lagano leti, puno zimi (+5)
 
 rule "R5-SEA1 - Seasonal bonus: light wine in summer"
     salience 50
@@ -332,13 +320,11 @@ rule "R5-SEA2 - Seasonal bonus: full-body wine in winter"
         not ScoreComponent(request == $req, user == $u, wine == $w, producedByRule == "R5-SEA2")
     then
         insert(new ScoreComponent($req, $u, $w, ScoreComponentType.SEASONAL_BONUS, 5,
-                "Vino punog tijela s visokim alkoholom idealno je za zimski period.", "R5-SEA2"));
+                "Vino punog tela s visokim alkoholom idealno je za zimski period.", "R5-SEA2"));
         System.out.println("[R5-SEA2] Zimski sezonski bonus +5 za " + $w.getName());
 end
 
-// =====================================================
-// OCCASION ANY — opci bonus kada prigoda nije specificirana
-// =====================================================
+// ako je prigoda ANY samo daj svima neki bonus
 
 rule "R5-OCC-ANY - General bonus for any-occasion request"
     salience 44
@@ -348,12 +334,10 @@ rule "R5-OCC-ANY - General bonus for any-occasion request"
         not ScoreComponent(request == $req, user == $u, wine == $w, producedByRule == "R5-OCC-ANY")
     then
         insert(new ScoreComponent($req, $u, $w, ScoreComponentType.OCCASION_MATCH, 15,
-                "Prigoda nije specificirana — vino je prikladno za opcu upotrebu.", "R5-OCC-ANY"));
+                "Prigoda nije specificirana - vino je prikladno za opcu upotrebu.", "R5-OCC-ANY"));
 end
 
-// =====================================================
-// REGION bonus kao ScoreComponent
-// =====================================================
+// region bonus
 
 rule "R5-R1 - Recognized Old World region component"
     salience 40
@@ -369,9 +353,7 @@ rule "R5-R1 - Recognized Old World region component"
         System.out.println("[R5-R1] region component +10 for " + $w.getName());
 end
 
-// =====================================================
-// FINALNA PREPORUKA
-// =====================================================
+// finalno: skupi sve komponente i napravi preporuku
 
 rule "R5-FINAL - Create recommendation from score components"
     salience 30
